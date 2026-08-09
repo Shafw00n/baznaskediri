@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Alpine.js cloak — WAJIB ada agar x-cloak bekerja */
+[x-cloak] { display: none !important; }
+
+/* Sidebar desktop: animasi width saat collapse/expand */
+.sidebar-desktop {
+    width: 18rem; /* 288px = w-72 */
+    overflow: hidden;
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.2s ease;
+}
+.sidebar-desktop.collapsed {
+    width: 0;
+    opacity: 0;
+    pointer-events: none;
+}
