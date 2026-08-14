@@ -14,6 +14,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
+    <style>[x-cloak]{display:none!important}</style>
+
     @stack('styles')
 </head>
 
@@ -24,6 +26,37 @@
     Alpine sendiri sudah di-window oleh app.js, jadi ini aman.
 --}}
 <body class="font-sans antialiased bg-gray-50/50" x-data>
+
+    {{-- Toast notifikasi (success/error) — auto hilang 7 detik --}}
+    @if (session('success') || session('error'))
+        <div x-data="{ show: true }"
+            x-init="setTimeout(() => show = false, 7000)"
+            x-show="show"
+            x-cloak
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-x-8"
+            x-transition:enter-end="opacity-100 translate-x-0"
+            x-transition:leave="transition ease-in duration-500"
+            x-transition:leave-start="opacity-100 translate-x-0"
+            x-transition:leave-end="opacity-0 translate-x-8"
+            class="fixed top-4 right-4 z-[60] max-w-sm w-full px-4">
+            <div class="rounded-xl shadow-lg border px-4 py-3 flex items-start gap-3 {{ session('error') ? 'bg-red-600 border-red-700' : 'bg-emerald-600 border-emerald-700' }}">
+                <svg class="w-5 h-5 shrink-0 text-white mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    @if (session('error'))
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    @else
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    @endif
+                </svg>
+                <p class="text-sm font-semibold text-white flex-1">{{ session('error') ?? session('success') }}</p>
+                <button @click="show = false" class="text-white/70 hover:text-white shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    @endif
 
     <script>
         // Daftarkan store sesegera mungkin via alpine:init event
@@ -127,7 +160,7 @@
                         <p class="text-xs font-semibold text-gray-800 truncate">{{ Auth::user()->name }}</p>
                         <p class="text-[10px] text-emerald-600 font-medium flex items-center gap-1 mt-0.5">
                             <span class="inline-block w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                            Admin Amil · Online
+                            {{ Auth::user()->role->label() }} · Online
                         </p>
                     </div>
 

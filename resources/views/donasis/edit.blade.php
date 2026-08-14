@@ -30,9 +30,9 @@
                     <x-input-label for="jenis_dana" :value="__('Jenis Dana')" />
                     <select id="jenis_dana" name="jenis_dana" class="block mt-1 w-full border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm" required>
                         <option value="">Pilih Jenis Dana</option>
-                        <option value="zakat" {{ old('jenis_dana', $donasi->jenis_dana) == 'zakat' ? 'selected' : '' }}>Zakat</option>
-                        <option value="infaq" {{ old('jenis_dana', $donasi->jenis_dana) == 'infaq' ? 'selected' : '' }}>Infaq</option>
-                        <option value="sedekah" {{ old('jenis_dana', $donasi->jenis_dana) == 'sedekah' ? 'selected' : '' }}>Sedekah</option>
+                        <option value="zakat" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'zakat' ? 'selected' : '' }}>Zakat</option>
+                        <option value="infaq" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'infaq' ? 'selected' : '' }}>Infaq</option>
+                        <option value="sedekah" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'sedekah' ? 'selected' : '' }}>Sedekah</option>
                     </select>
                     <x-input-error :messages="$errors->get('jenis_dana')" class="mt-2" />
                 </div>
@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="flex items-center gap-4 mt-6">
-                    <x-primary-button>{{ __('Simpan') }}</x-primary-button>
+                    <x-primary-button><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>{{ __('Simpan') }}</x-primary-button>
                     <a href="{{ route('donasis.index') }}">
                         <x-secondary-button type="button">{{ __('Batal') }}</x-secondary-button>
                     </a>

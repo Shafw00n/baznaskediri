@@ -21,11 +21,11 @@
                     </tr>
                     <tr>
                         <td class="px-6 py-4 font-medium text-gray-700">Kategori</td>
-                        <td class="px-6 py-4">{{ $mustahik->kategori }}</td>
+                        <td class="px-6 py-4">{{ $mustahik->kategori->label() }}</td>
                     </tr>
                     <tr>
                         <td class="px-6 py-4 font-medium text-gray-700">Status</td>
-                        <td class="px-6 py-4">{{ $mustahik->status }}</td>
+                        <td class="px-6 py-4">{{ $mustahik->status->label() }}</td>
                     </tr>
                 </tbody>
             </table>

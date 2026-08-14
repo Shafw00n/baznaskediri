@@ -42,7 +42,7 @@
                     <x-input-label for="bukti_file" :value="__('Bukti File (kosongkan jika tidak diubah)')" />
                     @if ($penyaluran->bukti_file)
                         <div class="mb-2">
-                            <a href="{{ asset('storage/' . $penyaluran->bukti_file) }}" target="_blank" class="text-emerald-600 hover:text-emerald-900 underline text-sm">Lihat bukti saat ini</a>
+                            <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('file.download', now()->addMinutes(60), ['path' => $penyaluran->bukti_file]) }}" target="_blank" class="text-emerald-600 hover:text-emerald-900 underline text-sm">Lihat bukti saat ini</a>
                         </div>
                     @endif
                     <input id="bukti_file" name="bukti_file" type="file" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
@@ -50,7 +50,7 @@
                 </div>
 
                 <div class="flex items-center gap-4">
-                    <x-primary-button>{{ __('Simpan') }}</x-primary-button>
+                    <x-primary-button><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>{{ __('Simpan') }}</x-primary-button>
                     <a href="{{ route('penyalurans.index') }}">
                         <x-secondary-button type="button">{{ __('Batal') }}</x-secondary-button>
                     </a>

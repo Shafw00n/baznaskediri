@@ -21,7 +21,7 @@
                     </tr>
                     <tr>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Jenis</td>
-                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->jenis }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->jenis->label() }}</td>
                     </tr>
                 </tbody>
             </table>

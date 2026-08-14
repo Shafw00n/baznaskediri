@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\JenisDanaEnum;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreDonasiRequest extends FormRequest
 {
@@ -12,7 +14,7 @@ class StoreDonasiRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->hasPermission('create_donasi');
     }
 
     /**
@@ -24,8 +26,8 @@ class StoreDonasiRequest extends FormRequest
     {
         return [
             'muzaki_id' => 'required|exists:muzakis,id',
-            'jumlah' => 'required|numeric|min:0',
-            'jenis_dana' => 'required|in:zakat,infaq,sedekah',
+            'jenis_dana' => ['required', Rule::enum(JenisDanaEnum::class)],
+            'jumlah' => 'required|numeric|gt:0',
             'tanggal' => 'required|date',
             'metode' => 'nullable|string|max:255',
             'bukti_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',

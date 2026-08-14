@@ -24,7 +24,7 @@ class UpdateDonasiRequest extends FormRequest
     {
         return [
             'muzaki_id' => 'required|exists:muzakis,id',
-            'jumlah' => 'required|numeric|min:0',
+            'jumlah' => 'required|numeric|gt:0',
             'jenis_dana' => 'required|in:zakat,infaq,sedekah',
             'tanggal' => 'required|date',
             'metode' => 'nullable|string|max:255',
