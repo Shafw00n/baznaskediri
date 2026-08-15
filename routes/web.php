@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\AmilController;
+use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\PermohonanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonasiController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MuzakiController;
 use App\Http\Controllers\MustahikController;
 use App\Http\Controllers\PenyaluranController;
@@ -13,8 +15,26 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
+// ─── Public Landing Pages ────────────────────────────────────────────────────
+Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/muzaki', [LandingController::class, 'muzaki'])->name('landing.muzaki');
+Route::get('/mustahik', [LandingController::class, 'mustahik'])->name('landing.mustahik');
+
+Route::get('/sitemap.xml', function () {
+    $pages = [
+        [route('landing'), '1.0', 'weekly'],
+        [route('landing.muzaki'), '0.9', 'weekly'],
+        [route('landing.mustahik'), '0.9', 'weekly'],
+        [route('public.permohonan.create'), '0.8', 'monthly'],
+    ];
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+        . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($pages as [$loc, $priority, $freq]) {
+        $xml .= "  <url><loc>{$loc}</loc><changefreq>{$freq}</changefreq><priority>{$priority}</priority></url>\n";
+    }
+    $xml .= '</urlset>';
+
+    return response($xml)->header('Content-Type', 'application/xml');
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -64,6 +84,8 @@ Route::middleware('auth')->group(function () {
         ->name('permohonans.show');
     Route::post('permohonans/{permohonan}/verify', [PermohonanController::class, 'verify'])
         ->name('permohonans.verify');
+    Route::post('permohonans/{permohonan}/convert', [PermohonanController::class, 'convert'])
+        ->name('permohonans.convert');
 
     Route::resource('amils', AmilController::class)
         ->except(['show', 'destroy'])
@@ -72,6 +94,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('amils/{user?}', [AmilController::class, 'destroy'])
         ->name('amils.destroy')
         ->withTrashed();
+
+    // ─── Landing Page CMS ─────────────────────────────────────────────────────
+    Route::get('admin/landing-cms', [LandingCmsController::class, 'index'])->name('landing-cms.index');
+    Route::post('admin/landing-cms', [LandingCmsController::class, 'update'])->name('landing-cms.update');
 });
 
 require __DIR__.'/auth.php';

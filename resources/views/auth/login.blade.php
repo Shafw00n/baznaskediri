@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/webp" href="{{ asset('img/garuda.webp') }}">
 
     <title>{{ config('app.name', 'SIMBAZNAS Kediri') }} — Masuk</title>
 
@@ -28,7 +29,7 @@
 
             {{-- Top Header Logo --}}
             <div class="flex items-center gap-3 mb-8">
-                <img src="{{ asset('img/garuda.png') }}" alt="Garuda" class="w-12 h-12 object-contain">
+                <img src="{{ asset('img/garuda.webp') }}" alt="Garuda" class="w-12 h-12 object-contain">
                 <div>
                     <h1 class="font-display font-extrabold text-xl text-emerald-800 tracking-tight leading-none">BAZNAS</h1>
                     <p class="text-xs font-semibold text-gold-600 tracking-wider">KOTA KEDIRI</p>
@@ -162,10 +163,10 @@
         {{-- ===== RIGHT COLUMN: Branding (7/12) ===== --}}
         <div x-data="{
                 images: [
-                    '{{ asset('img/login1.jpg') }}',
-                    '{{ asset('img/login2.jpg') }}',
-                    '{{ asset('img/login3.jpg') }}',
-                    '{{ asset('img/login4.jpg') }}'
+                    '{{ asset('img/login1.webp') }}',
+                    '{{ asset('img/login2.webp') }}',
+                    '{{ asset('img/login3.webp') }}',
+                    '{{ asset('img/login4.webp') }}'
                 ],
                 currentIdx: 0,
                 init() {

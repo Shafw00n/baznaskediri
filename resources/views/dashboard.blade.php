@@ -43,7 +43,7 @@
                             <span class="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">Terverifikasi</span>
                         </div>
                         <p class="text-2xl font-semibold text-slate-900">{{ $t['totalMuzakki'] + $t['totalMustahik'] }} Jiwa</p>
-                        <p class="mt-3 text-xs text-slate-500">{{ $t['pendingMustahik'] }} Permohonan &bull; Butuh Verifikasi</p>
+                        <p class="mt-3 text-xs text-slate-500">{{ $t['pendingMustahik'] }} Permohonan &bull; Butuh Verifikasi &bull; {{ $t['totalConverted'] }} Terdaftar</p>
                     </div>
                 </div>
 

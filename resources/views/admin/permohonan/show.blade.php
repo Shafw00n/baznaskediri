@@ -5,39 +5,43 @@
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-6">
-            <div class="flex justify-between items-center mb-4">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">{{ $permohonan->reference_number }}</h2>
-                    <p class="text-sm text-gray-500">Diajukan {{ \Carbon\Carbon::parse($permohonan->created_at)->format('d/m/Y H:i') }}</p>
+            @php
+                    $badges = [
+                        \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI->value => ['Menunggu Verifikasi', 'bg-yellow-100 text-yellow-800'],
+                        \App\Enums\StatusPermohonanEnum::VERIFIED->value => ['Terverifikasi', 'bg-blue-100 text-blue-800'],
+                        \App\Enums\StatusPermohonanEnum::APPROVED->value => ['Disetujui', 'bg-emerald-100 text-emerald-800'],
+                        \App\Enums\StatusPermohonanEnum::PROCESSED->value => ['Diproses', 'bg-teal-100 text-teal-800'],
+                        \App\Enums\StatusPermohonanEnum::REJECTED->value => ['Ditolak', 'bg-red-100 text-red-800'],
+                    ];
+                    [$label, $cls] = $badges[$permohonan->status->value];
+                @endphp
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 font-mono">{{ $permohonan->reference_number }}</h2>
+                        <p class="text-sm text-gray-500">Diajukan {{ \Carbon\Carbon::parse($permohonan->created_at)->format('d/m/Y H:i') }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('permohonans.index') }}">
+                            <x-secondary-button type="button">{{ __('Kembali') }}</x-secondary-button>
+                        </a>
+                        <span class="text-sm font-semibold text-gray-500">Status:</span>
+                        <span class="px-2 py-1 text-xs font-semibold rounded {{ $cls }}">{{ $label }}</span>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <a href="{{ route('permohonans.index') }}">
-                        <x-secondary-button type="button">{{ __('Kembali') }}</x-secondary-button>
-                    </a>
-                    <span class="text-sm font-semibold text-gray-500">Status:</span>
-                    @if ($permohonan->status === \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI)
-                        <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">Menunggu Verifikasi</span>
-                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::VERIFIED)
-                        <span class="px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800">Terverifikasi</span>
-                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::APPROVED)
-                        <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Disetujui</span>
-                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::PROCESSED)
-                        <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Diproses</span>
-                    @else
-                        <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Ditolak</span>
-                    @endif
-                </div>
-            </div>
 
             <table class="min-w-full divide-y divide-gray-200">
                 <tbody class="divide-y divide-gray-200">
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900 w-1/4">NIK</td>
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->nik }}</td>
+                        <td class="px-6 py-4 text-sm font-mono text-gray-700">{{ $permohonan->nik }}</td>
                     </tr>
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">Nama</td>
                         <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->nama }}</td>
+                    </tr>
+                    <tr>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">Alamat</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->alamat }}</td>
                     </tr>
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">No. HP</td>
@@ -102,6 +106,33 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($permohonan->mustahik)
+                <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                    <div class="flex items-center justify-between gap-4 flex-wrap">
+                        <div>
+                            <p class="text-sm font-semibold text-emerald-800">Terdaftar sebagai Mustahik</p>
+                            <p class="mt-1 text-sm text-emerald-700">{{ $permohonan->mustahik->nama }} &bull; {{ $permohonan->mustahik->kategori?->label() }} &bull; {{ $permohonan->mustahik->status?->label() }}</p>
+                        </div>
+                        <a href="{{ route('mustahiks.show', $permohonan->mustahik) }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-900 underline">Lihat data mustahik</a>
+                    </div>
+                </div>
+            @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::APPROVED)
+                <form method="POST" action="{{ route('permohonans.convert', $permohonan) }}" class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                    @csrf
+                    <p class="text-sm font-semibold text-emerald-800">Daftarkan sebagai Mustahik</p>
+                    <p class="mt-1 text-sm text-emerald-700">Salin data permohonan ini ke master mustahik (nama, NIK, alamat, kontak tersalin otomatis).</p>
+                    <div class="mt-3 flex items-center gap-3 flex-wrap">
+                        <select name="kategori" required
+                            class="rounded-md border-emerald-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">
+                            @foreach (\App\Enums\KategoriMustahikEnum::options() as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <x-primary-button type="submit">{{ __('Daftarkan sebagai Mustahik') }}</x-primary-button>
+                    </div>
+                </form>
+            @endif
 
             @auth
                 @if (Auth::user()->isAdmin() && in_array($permohonan->status->value, [

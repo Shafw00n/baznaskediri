@@ -52,6 +52,7 @@ class DashboardController extends Controller
             'totalMuzakki' => Muzaki::where('is_active', true)->count(),
             'totalMustahik' => Mustahik::where('status', 'aktif')->count(),
             'pendingMustahik' => Permohonan::where('status', 'pending_verifikasi')->count(),
+            'totalConverted' => Permohonan::whereNotNull('mustahik_id')->count(),
             'donasiByJenis' => [
                 'Zakat' => (float) ($donasiByJenis['zakat'] ?? 0),
                 'Infaq' => (float) ($donasiByJenis['infaq'] ?? 0),
@@ -89,16 +90,15 @@ class DashboardController extends Controller
      */
     private function mustahikData(): array
     {
-        $approvedNiks = Permohonan::all()
-            ->mapWithKeys(fn (Permohonan $p) => [$p->nik => $p->status->value]);
+        $permohonansByMustahik = Permohonan::whereNotNull('mustahik_id')->get()->keyBy('mustahik_id');
 
         $totals = Penyaluran::selectRaw('mustahik_id, SUM(jumlah) as total')
             ->groupBy('mustahik_id')
             ->pluck('total', 'mustahik_id');
 
         return Mustahik::all()
-            ->map(function (Mustahik $m) use ($approvedNiks, $totals) {
-                $status = $approvedNiks[$m->nik] ?? null;
+            ->map(function (Mustahik $m) use ($permohonansByMustahik, $totals) {
+                $status = $permohonansByMustahik[$m->id]?->status?->value;
                 $statusPersetujuan = match ($status) {
                     'approved', 'processed' => 'Disetujui',
                     'rejected' => 'Ditolak',

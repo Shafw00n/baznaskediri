@@ -1,2 +1,14 @@
 User-agent: *
-Disallow:
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /login
+Disallow: /muzakis
+Disallow: /mustahiks
+Disallow: /donasis
+Disallow: /penyalurans
+Disallow: /programs
+Disallow: /laporan
+Disallow: /amils
+Disallow: /permohonans
+
+Sitemap: http://simbaznas-kediri.test/sitemap.xml

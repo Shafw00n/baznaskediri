@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusPermohonanEnum;
+use App\Enums\KategoriMustahikEnum;
+use App\Enums\StatusMustahikEnum;
 use App\Http\Controllers\Controller;
+use App\Models\Mustahik;
 use App\Models\Permohonan;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
@@ -104,5 +107,44 @@ class PermohonanController extends Controller
             ->with('success', $validated['decision'] === 'approved'
                 ? 'Permohonan berhasil disetujui.'
                 : 'Permohonan berhasil ditolak.');
+    }
+
+    public function convert(Request $request, Permohonan $permohonan)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'kategori' => ['required', 'in:fakir,miskin,lainnya'],
+        ]);
+
+        if ($permohonan->status !== StatusPermohonanEnum::APPROVED) {
+            return back()->with('error', 'Hanya permohonan disetujui yang bisa didaftarkan sebagai mustahik.');
+        }
+
+        if ($permohonan->mustahik_id) {
+            return back()->with('error', 'Permohonan ini sudah terdaftar sebagai mustahik.');
+        }
+
+        DB::transaction(function () use ($validated, $permohonan) {
+            $mustahik = Mustahik::create([
+                'nama' => $permohonan->nama,
+                'nik' => $permohonan->nik,
+                'no_hp' => $permohonan->no_hp,
+                'email' => $permohonan->email,
+                'alamat' => $permohonan->alamat,
+                'kategori' => $validated['kategori'],
+                'status' => StatusMustahikEnum::AKTIF->value,
+                'keterangan' => 'Terdaftar dari permohonan '.$permohonan->reference_number,
+            ]);
+
+            $permohonan->mustahik_id = $mustahik->id;
+            $permohonan->status = StatusPermohonanEnum::PROCESSED->value;
+            $permohonan->save();
+
+            $this->auditService->log('permohonan_converted', $permohonan, ['mustahik_id' => $mustahik->id]);
+        });
+
+        return redirect()->route('permohonans.show', $permohonan)
+            ->with('success', 'Permohonan didaftarkan sebagai mustahik (kategori '.KategoriMustahikEnum::from($validated['kategori'])->label().').');
     }
 }

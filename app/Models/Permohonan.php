@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Permohonan extends Model
 {
-    protected $fillable = [
+protected $fillable = [
         'reference_number',
         'mustahik_id',
         'nik',
         'nama',
+        'alamat',
         'no_hp',
         'email',
         'program_id',

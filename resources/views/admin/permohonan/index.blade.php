@@ -34,6 +34,16 @@
                 @endif
             </div>
 
+            @php
+                $badges = [
+                    \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI->value => ['Menunggu Verifikasi', 'bg-yellow-100 text-yellow-800'],
+                    \App\Enums\StatusPermohonanEnum::VERIFIED->value => ['Terverifikasi', 'bg-blue-100 text-blue-800'],
+                    \App\Enums\StatusPermohonanEnum::APPROVED->value => ['Disetujui', 'bg-emerald-100 text-emerald-800'],
+                    \App\Enums\StatusPermohonanEnum::PROCESSED->value => ['Diproses', 'bg-teal-100 text-teal-800'],
+                    \App\Enums\StatusPermohonanEnum::REJECTED->value => ['Ditolak', 'bg-red-100 text-red-800'],
+                ];
+            @endphp
+
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
@@ -44,6 +54,7 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NIK</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dokumen</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
                         </tr>
@@ -51,24 +62,16 @@
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($permohonans as $permohonan)
                             <tr>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $permohonans->firstItem() + $loop->index }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $permohonan->reference_number }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $permohonan->nama }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $permohonan->nik }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ $permohonans->firstItem() + $loop->index }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap font-mono text-xs text-gray-700">{{ $permohonan->reference_number }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $permohonan->nama }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap font-mono text-sm text-gray-500">{{ $permohonan->nik }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">{{ $permohonan->program?->nama ?? '-' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">{{ $permohonan->files_count }} file</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $permohonan->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    @if ($permohonan->status === \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">Menunggu Verifikasi</span>
-                                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::VERIFIED)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800">Terverifikasi</span>
-                                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::APPROVED)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Disetujui</span>
-                                    @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::PROCESSED)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Diproses</span>
-                                    @else
-                                        <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Ditolak</span>
-                                    @endif
+                                    @php [$label, $cls] = $badges[$permohonan->status->value]; @endphp
+                                    <span class="px-2 py-1 text-xs font-semibold rounded {{ $cls }}">{{ $label }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <a href="{{ route('permohonans.show', $permohonan) }}"
@@ -77,7 +80,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-4 text-center text-gray-500">Tidak ada data permohonan.</td>
+                                <td colspan="9" class="px-6 py-4 text-center text-gray-500">Tidak ada data permohonan.</td>
                             </tr>
                         @endforelse
                     </tbody>
