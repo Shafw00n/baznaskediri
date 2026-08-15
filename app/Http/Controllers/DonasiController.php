@@ -10,13 +10,15 @@ use App\Models\Donasi;
 use App\Models\Muzaki;
 use App\Services\DonationService;
 use App\Services\FileUploadService;
+use App\Services\WaNotificationService;
 use Illuminate\Http\Request;
 
 class DonasiController extends Controller
 {
     public function __construct(
         private DonationService $donationService,
-        private FileUploadService $fileUploadService
+        private FileUploadService $fileUploadService,
+        private WaNotificationService $waNotificationService
     ) {}
 
     public function index(Request $request)
@@ -95,7 +97,16 @@ class DonasiController extends Controller
             $data['bukti_file'] = $this->fileUploadService->storeDonationProof($request->file('bukti_file'));
         }
 
-        Donasi::create($data);
+        $donasi = Donasi::create($data);
+
+        if (! empty($donasi->muzaki?->no_hp)) {
+            $this->waNotificationService->sendDonationThanks(
+                $donasi->muzaki->no_hp,
+                $donasi->muzaki->nama,
+                (float) $donasi->jumlah,
+                $donasi->jenis_dana?->label() ?? $donasi->jenis_dana
+            );
+        }
 
         return redirect()->route('donasis.index')
                          ->with('success', 'Donasi berhasil ditambahkan.');

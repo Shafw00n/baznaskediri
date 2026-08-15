@@ -22,4 +22,10 @@ Route::middleware(['auth', 'verified'])
 
         Route::post('kas-keluar/closing', [KasKeluarController::class, 'closing'])
             ->name('kas-keluar.closing');
+
+        Route::get('kas-keluar/{penyaluran}/spj', [KasKeluarController::class, 'spj'])
+            ->name('kas-keluar.spj');
+
+        Route::get('kas-keluar/{penyaluran}/kwitansi', [KasKeluarController::class, 'kwitansi'])
+            ->name('kas-keluar.kwitansi');
     });

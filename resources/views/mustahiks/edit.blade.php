@@ -33,13 +33,9 @@
                     <select id="kategori" name="kategori" required
                         class="border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm w-full">
                         <option value="">-- Pilih Kategori --</option>
-                        <option value="fakir" {{ old('kategori', $mustahik->kategori->value) == 'fakir' ? 'selected' : '' }}>Fakir</option>
-                        <option value="miskin" {{ old('kategori', $mustahik->kategori->value) == 'miskin' ? 'selected' : '' }}>Miskin</option>
-                        <option value="amil" {{ old('kategori', $mustahik->kategori->value) == 'amil' ? 'selected' : '' }}>Amil</option>
-                        <option value="mualaf" {{ old('kategori', $mustahik->kategori->value) == 'mualaf' ? 'selected' : '' }}>Mualaf</option>
-                        <option value="fi sabilillah" {{ old('kategori', $mustahik->kategori->value) == 'fi sabilillah' ? 'selected' : '' }}>Fi Sabilillah</option>
-                        <option value="gharim" {{ old('kategori', $mustahik->kategori->value) == 'gharim' ? 'selected' : '' }}>Gharim</option>
-                        <option value="ibnu sabil" {{ old('kategori', $mustahik->kategori->value) == 'ibnu sabil' ? 'selected' : '' }}>Ibnu Sabil</option>
+                        @foreach (\App\Enums\KategoriMustahikEnum::options() as $value => $label)
+                            <option value="{{ $value }}" @selected(old('kategori', $mustahik->kategori?->value) === $value)>{{ $label }}</option>
+                        @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('kategori')" class="mt-2" />
                 </div>
@@ -49,8 +45,9 @@
                     <select id="status" name="status" required
                         class="border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm w-full">
                         <option value="">-- Pilih Status --</option>
-                        <option value="aktif" {{ old('status', $mustahik->status->value) == 'aktif' ? 'selected' : '' }}>Aktif</option>
-                        <option value="nonaktif" {{ old('status', $mustahik->status->value) == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                        @foreach (\App\Enums\StatusMustahikEnum::options() as $value => $label)
+                            <option value="{{ $value }}" @selected(old('status', $mustahik->status?->value) === $value)>{{ $label }}</option>
+                        @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('status')" class="mt-2" />
                 </div>

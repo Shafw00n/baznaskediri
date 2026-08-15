@@ -26,11 +26,11 @@
                     <td class="px-4 py-3 font-medium text-gray-700">Status</td>
                     <td class="px-4 py-3">
                         @if ($penyaluran->status === \App\Enums\DonationStatusEnum::PENDING)
-                            <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">Pending</span>
+                            <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">{{ $penyaluran->status->label() }}</span>
                         @elseif ($penyaluran->status === \App\Enums\DonationStatusEnum::APPROVED)
-                            <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Approved</span>
+                            <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">{{ $penyaluran->status->label() }}</span>
                         @else
-                            <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Rejected</span>
+                            <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">{{ $penyaluran->status->label() }}</span>
                         @endif
                     </td>
                 </tr>
@@ -69,17 +69,25 @@
                 <a href="{{ route('penyalurans.edit', $penyaluran) }}">
                     <x-primary-button type="button">{{ __('Edit') }}</x-primary-button>
                 </a>
+                @if ($penyaluran->status === \App\Enums\DonationStatusEnum::APPROVED)
+                    <a href="{{ route('transaksi.kas-keluar.spj', $penyaluran) }}" target="_blank">
+                        <x-primary-button type="button">{{ __('Cetak SPJ') }}</x-primary-button>
+                    </a>
+                    <a href="{{ route('transaksi.kas-keluar.kwitansi', $penyaluran) }}" target="_blank">
+                        <x-secondary-button type="button">{{ __('Cetak Kwitansi') }}</x-secondary-button>
+                    </a>
+                @endif
                 @can('verify', $penyaluran)
                     @if ($penyaluran->status === \App\Enums\DonationStatusEnum::PENDING)
                         <span x-data="{ open: false }" class="inline-flex items-start gap-2">
                             <form method="POST" action="{{ route('transaksi.kas-keluar.verify', $penyaluran) }}">
                                 @csrf
                                 <input type="hidden" name="decision" value="{{ \App\Enums\DonationStatusEnum::APPROVED->value }}">
-                                <x-primary-button type="submit">{{ __('Approve') }}</x-primary-button>
+                                <x-primary-button type="submit">{{ __('Setujui') }}</x-primary-button>
                             </form>
                             <button type="button" @click="open = !open"
                                 class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                                {{ __('Reject') }}
+                                {{ __('Tolak') }}
                             </button>
                             <form x-show="open" x-cloak method="POST" action="{{ route('transaksi.kas-keluar.verify', $penyaluran) }}" class="space-y-2">
                                 @csrf

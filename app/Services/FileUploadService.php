@@ -23,6 +23,11 @@ class FileUploadService
         return Storage::disk('private')->putFile('permohonan', $file);
     }
 
+    public function storeAssessmentFile(UploadedFile $file): string
+    {
+        return Storage::disk('private')->putFile('assessment', $file);
+    }
+
     public function getSecureUrl(string $path, int $expirationMinutes = 60): string
     {
         return URL::temporarySignedRoute(

@@ -17,7 +17,7 @@ class Penyaluran extends Model
         'mustahik_id',
         'jumlah',
         'jenis_bantuan',
-        'tanggal_penyaluran',
+        'tanggal',
         'bukti_file',
         'kategori_program',
         'sumber_dana',
@@ -30,7 +30,7 @@ class Penyaluran extends Model
     ];
 
     protected $casts = [
-        'tanggal_penyaluran' => 'date',
+        'tanggal' => 'date',
         'jumlah' => 'decimal:2',
         'asnaf' => AsnafEnum::class,
         'status' => DonationStatusEnum::class,

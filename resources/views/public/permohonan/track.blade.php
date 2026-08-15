@@ -20,7 +20,7 @@
 
             <ol class="space-y-4">
                 @php
-                    $flow = ['pending_verifikasi' => 'Pending Verifikasi', 'verified' => 'Terverifikasi', 'approved' => 'Disetujui', 'processed' => 'Diproses'];
+                    $flow = ['pending_verifikasi' => 'Menunggu Verifikasi', 'verified' => 'Terverifikasi', 'approved' => 'Disetujui', 'processed' => 'Diproses'];
                     $idx = array_search($permohonan->status->value, ['pending_verifikasi', 'verified', 'approved', 'processed'], true);
                 @endphp
                 @foreach ($flow as $key => $label)

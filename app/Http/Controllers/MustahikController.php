@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mustahik;
+use App\Models\Program;
 use App\Enums\KategoriMustahikEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\StatusMustahikEnum;
 use App\Http\Requests\StoreMustahikRequest;
 use App\Http\Requests\UpdateMustahikRequest;
 use App\Services\CsvImportService;
+use App\Services\FileUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -93,6 +95,61 @@ class MustahikController extends Controller
         
         return redirect()->route('mustahiks.index')
                          ->with('success', 'Mustahik berhasil diperbarui.');
+    }
+
+    /**
+     * Show assessment form.
+     */
+    public function assessmentForm(Mustahik $mustahik)
+    {
+        $this->authorize('update', $mustahik);
+
+        $programs = Program::where('status', StatusMustahikEnum::AKTIF->value)->get();
+
+        return view('mustahiks.assessment', compact('mustahik', 'programs'));
+    }
+
+    /**
+     * Save assessment result: status, kategori, desil, program assignment, dokumen bukti.
+     */
+    public function assessmentStore(Request $request, Mustahik $mustahik, FileUploadService $upload)
+    {
+        $this->authorize('update', $mustahik);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::enum(StatusMustahikEnum::class)],
+            'kategori' => ['required', Rule::enum(KategoriMustahikEnum::class)],
+            'desil' => ['required', 'integer', 'min:1', 'max:10'],
+            'program_ids' => ['nullable', 'array'],
+            'program_ids.*' => ['integer', 'exists:programs,id'],
+            'dokumen_sktm' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'dokumen_ktp' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'dokumen_kk' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $files = $mustahik->bukti_assessment ?? [];
+
+        foreach (['sktm', 'ktp', 'kk'] as $jenis) {
+            if ($request->hasFile('dokumen_' . $jenis)) {
+                if (! empty($files[$jenis])) {
+                    $upload->delete($files[$jenis]);
+                }
+                $files[$jenis] = $upload->storeAssessmentFile($request->file('dokumen_' . $jenis));
+            }
+        }
+
+        $mustahik->update([
+            'status' => $validated['status'],
+            'kategori' => $validated['kategori'],
+            'desil' => $validated['desil'],
+            'bukti_assessment' => $files,
+            'assessed_at' => now(),
+        ]);
+
+        $mustahik->programs()->sync($validated['program_ids'] ?? []);
+
+        return redirect()->route('mustahiks.show', $mustahik)
+                         ->with('success', 'Assessment mustahik berhasil disimpan.');
     }
 
     public function export(Request $request)

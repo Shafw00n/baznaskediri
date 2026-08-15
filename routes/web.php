@@ -9,6 +9,7 @@ use App\Http\Controllers\MuzakiController;
 use App\Http\Controllers\MustahikController;
 use App\Http\Controllers\PenyaluranController;
 use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::get('mustahiks/migrate', [MustahikController::class, 'migrateForm'])->name('mustahiks.migrate');
     Route::post('mustahiks/migrate/preview', [MustahikController::class, 'migratePreview'])->name('mustahiks.migrate.preview');
     Route::post('mustahiks/migrate/import', [MustahikController::class, 'migrateImport'])->name('mustahiks.migrate.import');
+    Route::get('mustahiks/{mustahik}/assessment', [MustahikController::class, 'assessmentForm'])
+        ->name('mustahiks.assessment');
+    Route::post('mustahiks/{mustahik}/assessment', [MustahikController::class, 'assessmentStore'])
+        ->name('mustahiks.assessment.store');
     Route::resource('mustahiks', MustahikController::class);
 
     Route::get('donasis/export', [DonasiController::class, 'export'])->name('donasis.export');
@@ -49,6 +54,9 @@ Route::middleware('auth')->group(function () {
     Route::get('penyalurans/export', [PenyaluranController::class, 'export'])->name('penyalurans.export');
     Route::resource('penyalurans', PenyaluranController::class);
     Route::resource('programs', ProgramController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('laporan', [ReportController::class, 'index'])->name('laporan.index');
+    Route::get('laporan/export', [ReportController::class, 'export'])->name('laporan.export');
 
     Route::get('permohonans', [PermohonanController::class, 'index'])
         ->name('permohonans.index');

@@ -27,11 +27,11 @@
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">Status</td>
                         <td class="px-6 py-4 text-sm text-gray-500">
                             @if ($donasi->status === \App\Enums\DonationStatusEnum::PENDING)
-                                <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">Pending</span>
+                                <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">{{ $donasi->status->label() }}</span>
                             @elseif ($donasi->status === \App\Enums\DonationStatusEnum::APPROVED)
-                                <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">Approved</span>
+                                <span class="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 text-emerald-800">{{ $donasi->status->label() }}</span>
                             @else
-                                <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Rejected</span>
+                                <span class="px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">{{ $donasi->status->label() }}</span>
                             @endif
                         </td>
                     </tr>

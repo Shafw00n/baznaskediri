@@ -16,14 +16,14 @@ enum AsnafEnum: string
     public function label(): string
     {
         return match ($this) {
-            self::FAKIR => 'Fakir (Poor)',
-            self::MISKIN => 'Miskin (Needy)',
-            self::RIQAB => 'Riqab (Freeing Captives)',
-            self::MUALLAF => 'Muallaf (Reconciling Hearts)',
-            self::GHARIM => 'Gharim (Those in Debt)',
-            self::IBNU_SABIL => 'Ibnu Sabil (Travelers)',
-            self::FISABILILLAH => 'Fisabilillah (Way of Allah)',
-            self::LAINNYA => 'Lainnya (Others)',
+            self::FAKIR => 'Fakir',
+            self::MISKIN => 'Miskin',
+            self::RIQAB => 'Riqab',
+            self::MUALLAF => 'Muallaf',
+            self::GHARIM => 'Gharim',
+            self::IBNU_SABIL => 'Ibnu Sabil',
+            self::FISABILILLAH => 'Fisabilillah',
+            self::LAINNYA => 'Lainnya',
         };
     }
 
