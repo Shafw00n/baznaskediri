@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Events\PermohonanSubmitted;
 use App\Http\Controllers\Controller;
+use App\Models\LandingPageSetting;
 use App\Models\Mustahik;
 use App\Models\Permohonan;
 use App\Models\Program;
@@ -18,8 +19,9 @@ class PermohonanController extends Controller
     public function create()
     {
         $programs = Program::all();
+        $settings = LandingPageSetting::allAsArray();
 
-        return view('public.permohonan.create', compact('programs'));
+        return view('public.permohonan.create', compact('programs', 'settings'));
     }
 
     public function cekNik(string $nik)
@@ -43,8 +45,9 @@ class PermohonanController extends Controller
     public function track(string $referenceNumber)
     {
         $permohonan = Permohonan::where('reference_number', $referenceNumber)->firstOrFail();
+        $settings = LandingPageSetting::allAsArray();
 
-        return view('public.permohonan.track', compact('permohonan'));
+        return view('public.permohonan.track', compact('permohonan', 'settings'));
     }
 
     public function store(Request $request)

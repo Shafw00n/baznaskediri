@@ -1,3 +1,6 @@
+@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+@import './fonts-local.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
