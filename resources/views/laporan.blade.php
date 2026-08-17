@@ -140,7 +140,7 @@
                                 <tbody class="divide-y divide-gray-100">
                                     @forelse ($distribusiMustahik as $baris)
                                         <tr>
-                                            <td class="px-4 py-2">{{ \App\Enums\KategoriMustahikEnum::from($baris->kategori)->label() }}</td>
+                                            <td class="px-4 py-2">{{ $baris->kategori instanceof \App\Enums\KategoriMustahikEnum ? $baris->kategori->label() : \App\Enums\KategoriMustahikEnum::from($baris->kategori)->label() }}</td>
                                             <td class="px-4 py-2 text-right">{{ $baris->total }}</td>
                                         </tr>
                                     @empty
