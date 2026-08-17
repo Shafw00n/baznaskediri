@@ -59,7 +59,7 @@
             </div>
 
             {{-- Unified Form --}}
-            <form action="{{ route('landing-cms.update') }}" method="POST" class="mt-6">
+            <form action="{{ route('landing-cms.update') }}" method="POST" enctype="multipart/form-data" class="mt-6">
                 @csrf
 
                 @foreach($tabs as $t)
@@ -113,6 +113,29 @@
                                                     <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                                                 </label>
                                                 <span class="text-sm text-slate-600">{{ $setting->value ? 'Aktif (Tampil)' : 'Nonaktif (Tersembunyi)' }}</span>
+                                            </div>
+                                        @elseif($setting->type === 'image')
+                                            <div class="space-y-3">
+                                                <div class="flex items-start gap-4">
+                                                    <img src="{{ str_starts_with($setting->value ?? '', 'http') ? $setting->value : asset($setting->value ?? '') }}"
+                                                         alt="{{ $setting->label }}"
+                                                         class="h-24 w-40 rounded-xl border border-slate-200 object-cover bg-slate-100"
+                                                         onerror="this.style.opacity=0.3">
+                                                    <div class="flex-1 space-y-2">
+                                                        <input type="file"
+                                                               id="field_{{ $setting->key }}"
+                                                               name="image_{{ $setting->key }}"
+                                                               accept="image/*"
+                                                               class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold file:text-xs hover:file:bg-emerald-100">
+                                                        <p class="text-xs text-slate-400">Upload gambar baru (JPG/PNG/WebP, maks 4MB).</p>
+                                                    </div>
+                                                </div>
+                                                <input type="text"
+                                                       name="{{ $setting->key }}"
+                                                       value="{{ $setting->value }}"
+                                                       placeholder="atau isi URL gambar / path (img/namafile.webp)"
+                                                       class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-800 outline-none transition-all focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100">
+                                                <p class="text-xs text-slate-400 font-mono">{{ $setting->key }}</p>
                                             </div>
                                         @elseif($setting->type === 'number')
                                             <input type="number"

@@ -20,3 +20,70 @@
     opacity: 0;
     pointer-events: none;
 }
+
+/* ─── Dark mode admin: override palette light (konten halaman) ───
+   Scope: .admin-body (layout admin) — landing & login TIDAK terpengaruh. */
+.dark body.admin-body { color: #d4d4d4; }
+.dark .admin-body .bg-white { background-color: #171717; }
+.dark .admin-body .bg-gray-50 { background-color: #1f1f1f; }
+.dark .admin-body .bg-gray-100 { background-color: #262626; }
+.dark .admin-body .bg-gray-200 { background-color: #333333; }
+.dark .admin-body .bg-slate-50 { background-color: #1f1f1f; }
+.dark .admin-body .bg-slate-100 { background-color: #262626; }
+.dark .admin-body .bg-slate-200 { background-color: #333333; }
+.dark .admin-body .bg-emerald-50 { background-color: rgba(4, 47, 46, 0.55); }
+.dark .admin-body .bg-amber-50 { background-color: rgba(69, 26, 3, 0.55); }
+.dark .admin-body .bg-red-50 { background-color: rgba(69, 10, 10, 0.55); }
+.dark .admin-body .bg-red-100 { background-color: rgba(69, 10, 10, 0.75); }
+.dark .admin-body .bg-blue-50 { background-color: rgba(12, 74, 110, 0.55); }
+.dark .admin-body .bg-yellow-100 { background-color: rgba(63, 32, 12, 0.75); }
+.dark .admin-body .bg-emerald-100 { background-color: rgba(4, 47, 46, 0.75); }
+.dark .admin-body .text-gray-900 { color: #e5e5e5; }
+.dark .admin-body .text-gray-800 { color: #d4d4d4; }
+.dark .admin-body .text-gray-700 { color: #c4c4c4; }
+.dark .admin-body .text-gray-600 { color: #b0b0b0; }
+.dark .admin-body .text-gray-500 { color: #9a9a9a; }
+.dark .admin-body .text-gray-400 { color: #7a7a7a; }
+.dark .admin-body .text-black { color: #e5e5e5; }
+.dark .admin-body .text-slate-900 { color: #e5e5e5; }
+.dark .admin-body .text-slate-800 { color: #d4d4d4; }
+.dark .admin-body .text-slate-700 { color: #c4c4c4; }
+.dark .admin-body .text-slate-600 { color: #b0b0b0; }
+.dark .admin-body .text-slate-500 { color: #9a9a9a; }
+.dark .admin-body .text-slate-400 { color: #7a7a7a; }
+.dark .admin-body .text-emerald-700, .dark .admin-body .text-emerald-800 { color: #6ee7b7; }
+.dark .admin-body .text-emerald-600 { color: #34d399; }
+.dark .admin-body .text-amber-600, .dark .admin-body .text-amber-700 { color: #fbbf24; }
+.dark .admin-body .text-red-700, .dark .admin-body .text-red-600 { color: #fca5a5; }
+.dark .admin-body .text-blue-700, .dark .admin-body .text-blue-600 { color: #93c5fd; }
+.dark .admin-body .border-gray-200, .dark .admin-body .border-gray-100 { border-color: #2a2a2a; }
+.dark .admin-body .border-gray-300 { border-color: #3d3d3d; }
+.dark .admin-body .border-slate-200, .dark .admin-body .border-slate-100 { border-color: #2a2a2a; }
+.dark .admin-body .border-red-200, .dark .admin-body .border-red-400 { border-color: #7f1d1d; }
+.dark .admin-body .border-blue-200, .dark .admin-body .border-blue-100 { border-color: #1e3a5f; }
+.dark .admin-body .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #2a2a2a; }
+.dark .admin-body .hover\:bg-gray-50:hover { background-color: #262626; }
+.dark .admin-body .hover\:bg-red-50:hover { background-color: rgba(69, 10, 10, 0.55); }
+.dark .admin-body .hover\:text-gray-900:hover { color: #e5e5e5; }
+.dark .admin-body .hover\:text-gray-700:hover { color: #c4c4c4; }
+.dark .admin-body .hover\:text-emerald-900:hover { color: #6ee7b7; }
+.dark .admin-body .trend-grid { stroke: #404040; }
+.dark .admin-body .trend-month { fill: #9a9a9a; }
+.dark .admin-body .file\:bg-emerald-50::file-selector-button { background-color: rgba(4, 47, 46, 0.75); }
+.dark .admin-body .file\:text-emerald-700::file-selector-button { color: #6ee7b7; }
+.dark .admin-body .hover\:file\:bg-emerald-100:hover::file-selector-button { background-color: rgba(4, 47, 46, 0.9); }
+.dark .admin-body input[type='text'],
+.dark .admin-body input[type='search'],
+.dark .admin-body input[type='email'],
+.dark .admin-body input[type='password'],
+.dark .admin-body input[type='number'],
+.dark .admin-body input[type='date'],
+.dark .admin-body select,
+.dark .admin-body textarea { background-color: #0a0a0a; border-color: #3d3d3d; color: #d4d4d4; }
+.dark .admin-body input::placeholder,
+.dark .admin-body textarea::placeholder { color: #7a7a7a; }
+.dark .admin-body ::-webkit-scrollbar { width: 10px; height: 10px; }
+.dark .admin-body ::-webkit-scrollbar-track { background: #171717; }
+.dark .admin-body ::-webkit-scrollbar-thumb { background: #3f3f3f; border-radius: 5px; border: 2px solid #171717; }
+.dark .admin-body ::-webkit-scrollbar-thumb:hover { background: #525252; }
+.dark .admin-body { scrollbar-color: #3f3f3f #171717; }

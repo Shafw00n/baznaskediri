@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AmilController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\PermohonanController;
+use App\Http\Controllers\Admin\VerifikasiRegistrasiController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonasiController;
 use App\Http\Controllers\FileController;
@@ -38,9 +39,10 @@ Route::get('/sitemap.xml', function () {
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])->name('dashboard');
+    ->middleware(['auth', 'verified', \App\Http\Middleware\PreventBackHistory::class])
+    ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->group(function () {
     Route::bind('user', fn (string $value) => \App\Models\User::withTrashed()->find($value));
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -86,6 +88,13 @@ Route::middleware('auth')->group(function () {
         ->name('permohonans.verify');
     Route::post('permohonans/{permohonan}/convert', [PermohonanController::class, 'convert'])
         ->name('permohonans.convert');
+
+    Route::get('verifikasi/registrasi', [VerifikasiRegistrasiController::class, 'index'])
+        ->name('verifikasi.registrasi.index');
+    Route::get('verifikasi/registrasi/{registration}', [VerifikasiRegistrasiController::class, 'show'])
+        ->name('verifikasi.registrasi.show');
+    Route::post('verifikasi/registrasi/{registration}/verify', [VerifikasiRegistrasiController::class, 'verify'])
+        ->name('verifikasi.registrasi.verify');
 
     Route::resource('amils', AmilController::class)
         ->except(['show', 'destroy'])

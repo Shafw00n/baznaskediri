@@ -7,7 +7,7 @@
     {{-- ═══════════════════════════════════════════════════════════════
          HERO — MUSTAHIK
     ═══════════════════════════════════════════════════════════════ --}}
-    <section class="relative bg-gradient-to-br from-amber-900 via-amber-800 to-amber-600 overflow-hidden">
+    <section class="relative min-h-[100dvh] flex items-center bg-gradient-to-br from-amber-900 via-amber-800 to-amber-600 overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark opacity-60"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
@@ -41,7 +41,7 @@
                 {{-- Cek status permohonan widget --}}
                 <div class="reveal" style="transition-delay:0.15s">
                     {{-- TODO: ganti dengan foto asli penyaluran bantuan BAZNAS Kota Kediri (1600x900) --}}
-                    <img src="https://picsum.photos/seed/baznas-mustahik/800/600" alt="Penyaluran bantuan BAZNAS Kota Kediri kepada mustahik" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
+                    <img src="{{ str_starts_with($settings['mustahik_photo'] ?? '', 'http') ? $settings['mustahik_photo'] : asset($settings['mustahik_photo'] ?? 'https://picsum.photos/seed/baznas-mustahik/800/600') }}" alt="Penyaluran bantuan BAZNAS Kota Kediri kepada mustahik" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
                     <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-8">
                         <h3 class="text-white font-bold text-lg mb-5 flex items-center gap-2">
                             <i class="ti ti-search text-xl text-amber-300"></i>

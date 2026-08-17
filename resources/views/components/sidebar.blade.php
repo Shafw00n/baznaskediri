@@ -3,12 +3,12 @@
     $isActive = fn (string $prefix): bool => $route === $prefix || str_starts_with($route, $prefix . '.');
 @endphp
 
-<div class="flex h-full flex-col overflow-hidden bg-white">
+<div class="flex h-full flex-col overflow-hidden bg-white dark:bg-neutral-900">
 
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 
         {{-- Brand branding --}}
-        <div class="flex items-center justify-between border-b border-slate-50 px-6 py-4">
+        <div class="flex items-center justify-between border-b border-slate-50 dark:border-neutral-800 px-6 py-4">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('img/garuda.webp') }}" alt="Garuda" class="h-10 w-10 flex-shrink-0 object-contain">
                 <div>
@@ -19,7 +19,7 @@
         </div>
 
         {{-- User Profile Card --}}
-        <div class="mx-3 my-4 rounded-2xl border border-emerald-100/50 bg-emerald-50 px-5 py-4">
+        <div class="mx-3 my-4 rounded-2xl border border-emerald-100/50 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-900/30 px-5 py-4">
             <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
@@ -54,6 +54,7 @@
                             ['route' => 'muzakis.index', 'label' => 'Muzakki', 'desc' => 'Data muzakki / donatur', 'icon' => 'users'],
                             ['route' => 'mustahiks.index', 'label' => 'Mustahik', 'desc' => 'Data mustahik / asnaf', 'icon' => 'heart'],
                             ['route' => 'permohonans.index', 'label' => 'Permohonan', 'desc' => 'Verifikasi permohonan bantuan', 'icon' => 'program'],
+                            ['route' => 'verifikasi.registrasi.index', 'label' => 'Verifikasi Registrasi', 'desc' => 'Daftar muzaki & mustahik baru', 'icon' => 'verify'],
                         ],
                     ],
                     [
@@ -81,15 +82,15 @@
             @endif
 
             @foreach ($groups as $group)
-                <div class="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">{{ $group['label'] }}</div>
+                <div class="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-neutral-500">{{ $group['label'] }}</div>
                 @foreach ($group['items'] as $item)
                     @php
                         $active = $isActive($item['route']);
                     @endphp
                     <a href="{{ route($item['route']) }}"
                         class="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all
-                               {{ $active ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
-                        <div class="h-5 w-5 shrink-0 {{ $active ? 'text-white' : 'text-slate-400 transition-transform group-hover:scale-105 group-hover:text-emerald-600' }}">
+                               {{ $active ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100' }}">
+                        <div class="h-5 w-5 shrink-0 {{ $active ? 'text-white' : 'text-slate-400 dark:text-neutral-500 transition-transform group-hover:scale-105 group-hover:text-emerald-600 dark:group-hover:text-emerald-400' }}">
                             @switch($item['icon'])
                             @case('overview')
                             <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
@@ -133,6 +134,11 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                             @break
+                            @case('verify')
+                            <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            @break
                             @case('landing')
                             <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
@@ -142,7 +148,7 @@
                         </div>
                         <div class="min-w-0 overflow-hidden">
                             <div class="text-xs font-semibold leading-none">{{ $item['label'] }}</div>
-                            <div class="mt-1 truncate text-[9px] leading-none {{ $active ? 'text-emerald-100/80' : 'text-slate-400' }}">{{ $item['desc'] }}</div>
+                            <div class="mt-1 truncate text-[9px] leading-none {{ $active ? 'text-emerald-100/80' : 'text-slate-400 dark:text-neutral-500' }}">{{ $item['desc'] }}</div>
                         </div>
                     </a>
                 @endforeach
@@ -156,13 +162,13 @@
             @csrf
             <button type="button"
                 onclick="window.confirmLogout()"
-                class="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-red-600 transition-all hover:bg-red-50">
+                class="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-red-600 transition-all hover:bg-red-50 dark:hover:bg-red-950/50">
                 <svg class="h-5 w-5 shrink-0 text-red-400 transition-colors group-hover:text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                 </svg>
                 <div>
                     <span class="block text-xs font-bold leading-none">Keluar Portal</span>
-                    <span class="mt-1 block text-[9px] text-slate-400">Tutup sesi aman</span>
+                    <span class="mt-1 block text-[9px] text-slate-400 dark:text-neutral-500">Tutup sesi aman</span>
                 </div>
             </button>
         </form>

@@ -16,6 +16,10 @@ class LandingPageSettingSeeder extends Seeder
             ['key' => 'hero_subheadline',    'group' => 'hero', 'label' => 'Sub-judul',             'type' => 'textarea', 'sort_order' => 3,  'value' => 'BAZNAS Kota Kediri mengelola zakat, infaq, dan sedekah secara profesional, transparan, dan akuntabel. Bersama kita wujudkan kesejahteraan umat dan pengentasan kemiskinan di Kota Kediri.'],
             ['key' => 'hero_cta_muzaki',     'group' => 'hero', 'label' => 'Teks CTA Muzaki',       'type' => 'text',     'sort_order' => 4,  'value' => 'Tunaikan Zakat Anda'],
             ['key' => 'hero_cta_mustahik',   'group' => 'hero', 'label' => 'Teks CTA Mustahik',     'type' => 'text',     'sort_order' => 5,  'value' => 'Ajukan Bantuan'],
+            ['key' => 'hero_photo_1',        'group' => 'hero', 'label' => 'Foto Slideshow 1 (1920×1080)', 'type' => 'image', 'sort_order' => 6, 'value' => 'img/login1.webp'],
+            ['key' => 'hero_photo_2',        'group' => 'hero', 'label' => 'Foto Slideshow 2 (1920×1080)', 'type' => 'image', 'sort_order' => 7, 'value' => 'img/login2.webp'],
+            ['key' => 'hero_photo_3',        'group' => 'hero', 'label' => 'Foto Slideshow 3 (1920×1080)', 'type' => 'image', 'sort_order' => 8, 'value' => 'img/login3.webp'],
+            ['key' => 'hero_photo_4',        'group' => 'hero', 'label' => 'Foto Slideshow 4 (1920×1080)', 'type' => 'image', 'sort_order' => 9, 'value' => 'img/login4.webp'],
 
             // ─── STATISTIK ────────────────────────────────────────────────────────
             ['key' => 'stats_show',          'group' => 'statistik', 'label' => 'Tampilkan Statistik Publik', 'type' => 'boolean', 'sort_order' => 1, 'value' => '1'],
@@ -37,12 +41,14 @@ class LandingPageSettingSeeder extends Seeder
             ['key' => 'muzaki_rekening',     'group' => 'muzaki', 'label' => 'Nomor Rekening Zakat', 'type' => 'text',     'sort_order' => 4, 'value' => 'Bank Jatim: 0012345678 a.n. BAZNAS Kota Kediri'],
             ['key' => 'muzaki_rekening2',    'group' => 'muzaki', 'label' => 'Rekening 2 (opsional)', 'type' => 'text',    'sort_order' => 5, 'value' => 'Bank Syariah Indonesia: 1234567890 a.n. BAZNAS Kota Kediri'],
             ['key' => 'muzaki_qris_info',    'group' => 'muzaki', 'label' => 'Info QRIS / Scan',     'type' => 'text',     'sort_order' => 6, 'value' => 'Tersedia pembayaran via QRIS di kantor BAZNAS Kota Kediri'],
+            ['key' => 'muzaki_photo',        'group' => 'muzaki', 'label' => 'Foto Halaman Muzaki',  'type' => 'image',    'sort_order' => 7, 'value' => 'https://picsum.photos/seed/baznas-muzaki/800/600'],
 
             // ─── MUSTAHIK PAGE ────────────────────────────────────────────────────
             ['key' => 'mustahik_hero_title', 'group' => 'mustahik', 'label' => 'Judul Halaman Mustahik', 'type' => 'text',  'sort_order' => 1, 'value' => 'Ajukan Permohonan Bantuan ZIS'],
             ['key' => 'mustahik_hero_sub',   'group' => 'mustahik', 'label' => 'Sub-judul Halaman Mustahik', 'type' => 'textarea', 'sort_order' => 2, 'value' => 'BAZNAS Kota Kediri siap membantu masyarakat yang membutuhkan melalui berbagai program bantuan. Ajukan permohonan Anda secara online dan tim kami akan segera menghubungi Anda.'],
             ['key' => 'mustahik_syarat',     'group' => 'mustahik', 'label' => 'Syarat Pengajuan (per baris)', 'type' => 'textarea', 'sort_order' => 3, 'value' => "Warga Kota Kediri (KTP Kota Kediri)\nTermasuk dalam 8 asnaf penerima zakat\nMemiliki SKTM dari Kelurahan setempat\nBelum pernah menerima bantuan serupa dari BAZNAS dalam 3 bulan terakhir"],
             ['key' => 'mustahik_dokumen',    'group' => 'mustahik', 'label' => 'Dokumen Dibutuhkan (per baris)', 'type' => 'textarea', 'sort_order' => 4, 'value' => "Surat Permohonan\nSKTM dari Kelurahan (maks. 6 bulan)\nFotokopi KTP\nFotokopi Kartu Keluarga\nDokumen pendukung lainnya (opsional)"],
+            ['key' => 'mustahik_photo',      'group' => 'mustahik', 'label' => 'Foto Halaman Mustahik', 'type' => 'image', 'sort_order' => 5, 'value' => 'https://picsum.photos/seed/baznas-mustahik/800/600'],
 
             // ─── KONTAK & FOOTER ─────────────────────────────────────────────────
             ['key' => 'contact_address',     'group' => 'kontak', 'label' => 'Alamat Kantor',         'type' => 'textarea', 'sort_order' => 1, 'value' => 'Jl. Lingkar Selatan No. 1, Kota Kediri, Jawa Timur 64115'],

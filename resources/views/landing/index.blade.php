@@ -9,8 +9,17 @@
     ═══════════════════════════════════════════════════════════════ --}}
     <section class="relative min-h-[100dvh] flex items-center bg-emerald-900 overflow-hidden">
 
-        {{-- Background image collage + overlay --}}
-        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('img/login1.webp') }}')"></div>
+        {{-- Background slideshow + overlay --}}
+        @php
+            $heroPhotos = [];
+            for ($i = 1; $i <= 4; $i++) {
+                $src = $settings["hero_photo_{$i}"] ?? '';
+                $heroPhotos[] = str_starts_with($src, 'http') ? $src : asset($src !== '' ? $src : "img/login{$i}.webp");
+            }
+        @endphp
+        @foreach ($heroPhotos as $photo)
+        <div class="hero-slide" style="background-image: url('{{ $photo }}')"></div>
+        @endforeach
         <div class="absolute inset-0 bg-gradient-to-br from-emerald-950/95 via-emerald-900/85 to-emerald-700/60"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">

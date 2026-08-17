@@ -18,6 +18,14 @@
     <style>[x-cloak]{display:none!important}</style>
 
     @stack('styles')
+    <script>
+        (function () {
+            var t = localStorage.getItem('theme');
+            if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
 </head>
 
 {{--
@@ -26,7 +34,7 @@
     dengan module/defer, kita taruh store init di sini menggunakan event listener.
     Alpine sendiri sudah di-window oleh app.js, jadi ini aman.
 --}}
-<body class="font-sans antialiased bg-gray-50/50" x-data>
+<body class="admin-body font-sans antialiased bg-gray-50/50 dark:bg-neutral-900" x-data>
 
     {{-- Toast notifikasi (success/error) — auto hilang 7 detik --}}
     @if (session('success') || session('error'))
@@ -79,7 +87,7 @@
          UNIFIED HEADER — satu header untuk mobile & desktop, tampilan selaras
          ===================================================================== --}}
     <header class="fixed top-0 left-0 right-0 z-20 h-14 flex items-center justify-between
-                   bg-white border-b border-gray-200 shadow-sm px-4 md:px-5
+                   bg-white dark:bg-neutral-900 border-b border-gray-200 dark:border-neutral-800 shadow-sm px-4 md:px-5
                    md:relative md:z-10 md:shadow-none">
 
         {{-- Kiri: Hamburger + Brand (mobile) / Toggle (desktop) --}}
@@ -109,34 +117,46 @@
 
         </div>
 
-        {{-- Kanan: Jam (tersembunyi di layar kecil) + User Dropdown --}}
+        {{-- Kanan: Jam (tersembunyi di layar kecil) + Toggle Tema + User Dropdown --}}
         <div class="flex items-center gap-3">
 
+            {{-- Toggle Dark Mode --}}
+            <button x-data="{ isDark: document.documentElement.classList.contains('dark') }"
+                @click="isDark = !isDark; document.documentElement.classList.toggle('dark', isDark); localStorage.setItem('theme', isDark ? 'dark' : 'light')"
+                aria-label="Ganti tema" title="Ganti tema"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-xl
+                       text-slate-500 dark:text-neutral-400 hover:text-emerald-700 dark:hover:text-emerald-400
+                       hover:bg-emerald-50 dark:hover:bg-emerald-900/40 transition-all focus:outline-none
+                       focus:ring-2 focus:ring-emerald-300">
+                <i x-show="!isDark" class="ti ti-moon text-xl"></i>
+                <i x-show="isDark" x-cloak class="ti ti-sun text-xl"></i>
+            </button>
+
             {{-- Jam — hanya desktop / tablet --}}
-            <div class="hidden sm:flex items-center gap-1.5 text-sm text-gray-500 font-medium tabular-nums
-                        bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5"
+            <div class="hidden sm:flex items-center gap-1.5 text-sm text-gray-500 dark:text-neutral-400 font-medium tabular-nums
+                        bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg px-3 py-1.5"
                  x-data="clockWidget()" x-init="init()">
                 <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span x-text="time" class="font-mono text-gray-700 text-xs"></span>
-                <span class="text-gray-300">·</span>
-                <span x-text="date" class="text-xs text-gray-500"></span>
+                <span x-text="time" class="font-mono text-gray-700 dark:text-neutral-300 text-xs"></span>
+                <span class="text-gray-300 dark:text-neutral-600">·</span>
+                <span x-text="date" class="text-xs text-gray-500 dark:text-neutral-400"></span>
             </div>
 
             {{-- Separator --}}
-            <div class="w-px h-5 bg-gray-200 hidden sm:block"></div>
+            <div class="w-px h-5 bg-gray-200 dark:bg-neutral-700 hidden sm:block"></div>
 
             {{-- User dropdown --}}
             <div x-data="{ open: false }" @click.outside="open = false" class="relative">
                 <button @click="open = !open"
                     class="flex items-center gap-2 py-1.5 pl-1.5 pr-2.5 rounded-xl
-                           hover:bg-gray-100 active:bg-gray-200 transition-all">
+                           hover:bg-gray-100 dark:hover:bg-neutral-800 active:bg-gray-200 dark:active:bg-neutral-700 transition-all">
                     <div class="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center
-                                text-white text-xs font-bold ring-2 ring-emerald-100 shrink-0">
+                                text-white text-xs font-bold ring-2 ring-emerald-100 dark:ring-emerald-800 shrink-0">
                         {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                     </div>
-                    <span class="text-sm font-medium text-gray-700 hidden sm:block max-w-[120px] truncate">
+                    <span class="text-sm font-medium text-gray-700 dark:text-neutral-300 hidden sm:block max-w-[120px] truncate">
                         {{ Auth::user()->name }}
                     </span>
                     <svg class="w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform duration-200"
@@ -154,11 +174,11 @@
                     x-transition:leave="transition ease-in duration-100"
                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                     x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                    class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 z-50">
+                    class="absolute right-0 mt-2 w-52 bg-white dark:bg-neutral-800 rounded-xl shadow-lg border border-gray-200 dark:border-neutral-700 py-1.5 z-50">
 
                     {{-- User info header dalam dropdown --}}
-                    <div class="px-4 py-2.5 border-b border-gray-100 mb-1">
-                        <p class="text-xs font-semibold text-gray-800 truncate">{{ Auth::user()->name }}</p>
+                    <div class="px-4 py-2.5 border-b border-gray-100 dark:border-neutral-700 mb-1">
+                        <p class="text-xs font-semibold text-gray-800 dark:text-neutral-200 truncate">{{ Auth::user()->name }}</p>
                         <p class="text-[10px] text-emerald-600 font-medium flex items-center gap-1 mt-0.5">
                             <span class="inline-block w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
                             {{ Auth::user()->role->label() }} · Online
@@ -166,15 +186,15 @@
                     </div>
 
                     <a href="{{ route('profile.edit') }}"
-                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600
-                               hover:bg-emerald-50 hover:text-emerald-700 transition">
+                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 dark:text-neutral-300
+                               hover:bg-emerald-50 dark:hover:bg-emerald-900/40 hover:text-emerald-700 transition">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                         Profil Saya
                     </a>
 
-                    <div class="border-t border-gray-100 mt-1 pt-1">
+                    <div class="border-t border-gray-100 dark:border-neutral-700 mt-1 pt-1">
                         <form method="POST" action="{{ route('logout') }}" id="header-logout-form">
                             @csrf
                             <button type="button"

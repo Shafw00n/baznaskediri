@@ -20,6 +20,11 @@
                             <div class="flex items-center justify-between"><span>Zakat</span><span class="font-semibold text-slate-900">Rp {{ number_format($t['donasiByJenis']['Zakat'], 0, ',', '.') }}</span></div>
                             <div class="flex items-center justify-between"><span>Infaq &amp; Sedekah</span><span class="font-semibold text-slate-900">Rp {{ number_format($t['donasiByJenis']['Infaq'] + $t['donasiByJenis']['Sedekah'], 0, ',', '.') }}</span></div>
                         </div>
+                        @if ($t['pendingDonasi'] > 0)
+                            <p class="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-amber-600">
+                                <i class="ti ti-clock-exclamation text-xs"></i> {{ $t['pendingDonasi'] }} transaksi menunggu verifikasi
+                            </p>
+                        @endif
                     </div>
                     <div class="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="mb-4 flex items-center justify-between">
@@ -28,6 +33,11 @@
                         </div>
                         <p class="text-2xl font-semibold text-slate-900">Rp {{ number_format($t['totalPenyaluran'], 0, ',', '.') }}</p>
                         <p class="mt-3 text-xs text-slate-500">{{ $t['totalMustahik'] }} Mustahik terbantu &bull; Penyaluran tepat sasaran</p>
+                        @if ($t['pendingPenyaluran'] > 0)
+                            <p class="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-amber-600">
+                                <i class="ti ti-clock-exclamation text-xs"></i> {{ $t['pendingPenyaluran'] }} penyaluran menunggu verifikasi
+                            </p>
+                        @endif
                     </div>
                     <div class="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="mb-4 flex items-center justify-between">
@@ -73,7 +83,7 @@
                                 </linearGradient>
                             </defs>
                             <g transform="translate(50,20)">
-                                <g stroke="#e2e8f0" stroke-width="1">
+                                <g class="trend-grid" stroke="#e2e8f0" stroke-width="1">
                                     @for ($i = 0; $i <= 4; $i++)
                                         <line x1="0" x2="500" y1="{{ 45 * $i }}" y2="{{ 45 * $i }}" />
                                     @endfor
@@ -97,7 +107,7 @@
                                     <rect x="{{ $x + 26 }}" y="{{ 220 - $h2 }}" width="20" height="{{ $h2 }}" rx="8" fill="url(#barGold)">
                                         <title>{{ $month }}: Rp {{ number_format($penyaluran[$idx], 0, ',', '.') }}</title>
                                     </rect>
-                                    <text x="{{ $x + 18 }}" y="250" text-anchor="middle" font-size="11" fill="#64748b">{{ $month }}</text>
+                                    <text class="trend-month" x="{{ $x + 18 }}" y="250" text-anchor="middle" font-size="11" fill="#64748b">{{ $month }}</text>
                                 @endforeach
                             </g>
                         </svg>
@@ -125,12 +135,45 @@
                     @empty
                         <p class="py-6 text-center text-xs text-slate-400">Belum ada data penyaluran.</p>
                     @endforelse
-                    <div class="mt-6 rounded-[1.75rem] bg-emerald-50 p-4 text-sm text-slate-700">
-                        <div class="mb-2 flex items-center gap-2 font-semibold text-emerald-700">
-                            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-700"></span>
-                            Verifikasi Menunggu
+                    <div class="mt-6 overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm">
+                        <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                                <i class="ti ti-clipboard-list text-lg"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Verifikasi Menunggu</p>
+                                <p class="text-lg font-bold leading-tight text-slate-900">
+                                    {{ $t['pendingMustahik'] + $t['pendingDonasi'] + $t['pendingPenyaluran'] }} Antrian
+                                </p>
+                            </div>
+                            @if ($t['pendingMustahik'] + $t['pendingDonasi'] + $t['pendingPenyaluran'] > 0)
+                                <span class="inline-flex h-2.5 w-2.5 animate-pulse rounded-full bg-amber-500"></span>
+                            @endif
                         </div>
-                        <p>Ada <strong>{{ $t['pendingMustahik'] }}</strong> permohonan santunan yang perlu divalidasi. Klik menu Mustahik untuk memverifikasi.</p>
+                        <div class="divide-y divide-slate-100">
+                            <a href="{{ route('permohonans.index') }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                <i class="ti ti-user-check text-base text-emerald-600"></i>
+                                <span class="flex-1 text-sm font-medium text-slate-700">Permohonan santunan</span>
+                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingMustahik'] }}</span>
+                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                            </a>
+                            <a href="{{ route('donasis.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                <i class="ti ti-arrow-up-circle text-base text-emerald-600"></i>
+                                <span class="flex-1 text-sm font-medium text-slate-700">Penerimaan dana</span>
+                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingDonasi'] }}</span>
+                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                            </a>
+                            <a href="{{ route('penyalurans.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                <i class="ti ti-arrow-down-circle text-base text-amber-600"></i>
+                                <span class="flex-1 text-sm font-medium text-slate-700">Penyaluran dana</span>
+                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">{{ $t['pendingPenyaluran'] }}</span>
+                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                            </a>
+                        </div>
+                        <a href="{{ route('permohonans.index') }}"
+                           class="block bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+                            Buka Antrian Verifikasi
+                        </a>
                     </div>
                 </div>
             </aside>

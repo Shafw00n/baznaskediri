@@ -19,6 +19,10 @@ class PenyaluranController extends Controller
 
         $query = Penyaluran::with('mustahik');
 
+        if ($request->has('status')) {
+            $query->where('status', $request->status);
+        }
+
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {

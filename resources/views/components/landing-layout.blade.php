@@ -39,7 +39,6 @@
     <meta property="og:image" content="{{ asset('img/garuda.webp') }}">
     <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/webp" href="{{ asset('img/garuda.webp') }}">
-    <link rel="preload" as="image" href="{{ asset('img/login1.webp') }}" fetchpriority="high">
     <title>{{ $title }}</title>
     <script>
         (function () {
@@ -69,6 +68,13 @@
         @keyframes marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
         .marquee-track { animation: marquee 22s linear infinite; will-change: transform; backface-visibility: hidden; }
         @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+        .hero-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; animation: heroFade 20s infinite; }
+        .hero-slide:nth-child(1) { animation-delay: 0s; }
+        .hero-slide:nth-child(2) { animation-delay: 5s; }
+        .hero-slide:nth-child(3) { animation-delay: 10s; }
+        .hero-slide:nth-child(4) { animation-delay: 15s; }
+        @keyframes heroFade { 0%, 100% { opacity: 0; } 8%, 22% { opacity: 1; } 30% { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .hero-slide { animation: none; opacity: 0; } .hero-slide:first-child { opacity: 1; } }
         .dark ::-webkit-scrollbar-track { background: #171717; }
     </style>
     @stack('styles')
@@ -81,27 +87,6 @@
          x-init="window.addEventListener('scroll', () => { scrolled = window.scrollY > 20 })"
          :class="scrolled ? 'navbar-scrolled' : 'bg-white/90 dark:bg-neutral-950/90 backdrop-blur-sm'"
          class="fixed top-0 left-0 right-0 z-50 border-b border-slate-100 dark:border-neutral-800 transition-all duration-300">
-        {{-- Marquee strip --}}
-        @php
-            $marqueeItems = array_filter([
-                'Zakat, Infaq, Sedekah untuk Kediri yang Sejahtera',
-                $layoutSettings['contact_address'] ?? null,
-                $layoutSettings['contact_jam_buka'] ?? null,
-                $layoutSettings['contact_phone'] ? ('Telepon: ' . $layoutSettings['contact_phone']) : null,
-                '"Ambillah zakat dari sebagian harta mereka, dengan zakat itu kamu membersihkan dan mensucikan mereka" — QS. At-Taubah: 103',
-            ]);
-        @endphp
-        <div class="bg-emerald-950 text-emerald-100 overflow-hidden" aria-hidden="true">
-            <div class="marquee-track flex items-center whitespace-nowrap h-9 text-xs">
-                @for($r = 0; $r < 2; $r++)
-                <div class="flex items-center shrink-0">
-                    @foreach($marqueeItems as $item)
-                    <span class="flex items-center gap-2 px-4"><i class="ti ti-point-filled text-[8px] text-amber-400"></i>{{ $item }}</span>
-                    @endforeach
-                </div>
-                @endfor
-            </div>
-        </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <a href="{{ route('landing') }}" class="flex items-center gap-3 group">
@@ -114,14 +99,15 @@
                     </span>
                 </a>
 
-                <div class="hidden md:flex items-center gap-2.5">
+                <div class="hidden lg:flex items-center gap-2.5">
                     <a href="{{ route('landing') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Beranda</a>
                     <a href="{{ route('landing.muzaki') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing.muzaki') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Muzaki</a>
                     <a href="{{ route('landing.mustahik') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing.mustahik') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Mustahik</a>
                     <a href="{{ route('public.permohonan.create') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('public.permohonan.create') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Permohonan</a>
+                    <a href="{{ route('public.registrasi.pilih') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('public.registrasi.*') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Daftar</a>
                 </div>
 
-                <div class="hidden md:flex items-center gap-3">
+                <div class="hidden lg:flex items-center gap-3">
                     <button @click="toggleTheme()" aria-label="Ganti tema" class="p-2 rounded-full text-slate-500 dark:text-neutral-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-all">
                         <i x-show="!isDark" class="ti ti-moon text-xl"></i>
                         <i x-show="isDark" x-cloak class="ti ti-sun text-xl"></i>
@@ -140,7 +126,7 @@
                     @endauth
                 </div>
 
-                <div class="flex items-center gap-1 md:hidden">
+                <div class="flex items-center gap-1 lg:hidden">
                     <button @click="toggleTheme()" aria-label="Ganti tema" class="p-2 rounded-full text-slate-500 dark:text-neutral-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-all">
                         <i x-show="!isDark" class="ti ti-moon text-xl"></i>
                         <i x-show="isDark" x-cloak class="ti ti-sun text-xl"></i>
@@ -153,14 +139,37 @@
             </div>
         </div>
 
+        {{-- Marquee strip --}}
+        @php
+            $marqueeItems = array_filter([
+                'Zakat, Infaq, Sedekah untuk Kediri yang Sejahtera',
+                $layoutSettings['contact_address'] ?? null,
+                $layoutSettings['contact_jam_buka'] ?? null,
+                $layoutSettings['contact_phone'] ? ('Telepon: ' . $layoutSettings['contact_phone']) : null,
+                '"Ambillah zakat dari sebagian harta mereka, dengan zakat itu kamu membersihkan dan mensucikan mereka" — QS. At-Taubah: 103',
+            ]);
+        @endphp
+        <div class="bg-emerald-950 text-emerald-100 overflow-hidden" aria-hidden="true">
+            <div class="marquee-track flex items-center whitespace-nowrap h-8 sm:h-9 lg:h-10 text-[11px] sm:text-xs lg:text-sm">
+                @for($r = 0; $r < 2; $r++)
+                <div class="flex items-center shrink-0">
+                    @foreach($marqueeItems as $item)
+                    <span class="flex items-center gap-2 px-4"><i class="ti ti-point-filled text-[8px] text-amber-400"></i>{{ $item }}</span>
+                    @endforeach
+                </div>
+                @endfor
+            </div>
+        </div>
+
         <div x-show="open" x-cloak
              x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-2"
-             class="md:hidden border-t border-slate-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 pb-4 pt-2 space-y-1">
+             class="lg:hidden border-t border-slate-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 pb-4 pt-2 space-y-1">
             <a href="{{ route('landing') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Beranda</a>
             <a href="{{ route('landing.muzaki') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing.muzaki') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Muzaki - Bayar Zakat</a>
             <a href="{{ route('landing.mustahik') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing.mustahik') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Mustahik - Ajukan Bantuan</a>
             <a href="{{ route('public.permohonan.create') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800">Form Permohonan</a>
+            <a href="{{ route('public.registrasi.pilih') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('public.registrasi.*') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Daftar Muzaki / Mustahik</a>
             <div class="pt-2 border-t border-slate-100 dark:border-neutral-800 flex flex-col gap-2">
                 <a href="{{ route('public.permohonan.create') }}" class="w-full text-center py-2.5 bg-emerald-600 text-white text-sm font-semibold rounded-full">Ajukan Bantuan</a>
                 @auth
@@ -172,7 +181,7 @@
         </div>
     </nav>
 
-    <div class="h-[6.25rem]"></div>
+    <div class="h-24 sm:h-[6.25rem] lg:h-[6.5rem]"></div>
 
     {{ $slot }}
 

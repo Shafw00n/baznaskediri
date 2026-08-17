@@ -37,7 +37,9 @@ class DashboardController extends Controller
         $totalDonasi = (float) Donasi::where('status', DonationStatusEnum::APPROVED->value)
             ->whereYear('tanggal', now()->year)
             ->sum('jumlah');
-        $totalPenyaluran = (float) Penyaluran::whereYear('tanggal', now()->year)->sum('jumlah');
+        $totalPenyaluran = (float) Penyaluran::where('status', DonationStatusEnum::APPROVED->value)
+            ->whereYear('tanggal', now()->year)
+            ->sum('jumlah');
 
         $donasiByJenis = Donasi::where('status', DonationStatusEnum::APPROVED->value)
             ->whereYear('tanggal', now()->year)
@@ -52,6 +54,8 @@ class DashboardController extends Controller
             'totalMuzakki' => Muzaki::where('is_active', true)->count(),
             'totalMustahik' => Mustahik::where('status', 'aktif')->count(),
             'pendingMustahik' => Permohonan::where('status', 'pending_verifikasi')->count(),
+            'pendingDonasi' => Donasi::where('status', DonationStatusEnum::PENDING->value)->count(),
+            'pendingPenyaluran' => Penyaluran::where('status', DonationStatusEnum::PENDING->value)->count(),
             'totalConverted' => Permohonan::whereNotNull('mustahik_id')->count(),
             'donasiByJenis' => [
                 'Zakat' => (float) ($donasiByJenis['zakat'] ?? 0),
@@ -141,7 +145,8 @@ class DashboardController extends Controller
                 'amilPetugas' => $d->verifier?->name ?? ($creators[$d->created_by] ?? 'Amil'),
                 'jumlah' => (float) $d->jumlah,
                 'tanggal' => $d->tanggal->format('d M Y'),
-                'keterangan' => $d->catatan ?: ($d->status->value === 'approved' ? 'Penerimaan dana' : 'Penerimaan dana (pending)'),
+                'tanggalSort' => $d->tanggal->format('Y-m-d'),
+                'keterangan' => $d->catatan ?: ($d->status->value === 'approved' ? 'Penerimaan dana' : 'Penerimaan dana (menunggu verifikasi)'),
             ]);
 
         $penyaluran = Penyaluran::with('mustahik')->withTrashed()->get()
@@ -156,11 +161,12 @@ class DashboardController extends Controller
                 'amilPetugas' => 'Amil BAZNAS',
                 'jumlah' => (float) $p->jumlah,
                 'tanggal' => $p->tanggal->format('d M Y'),
-                'keterangan' => $p->keterangan ?: 'Penyaluran bantuan',
+                'tanggalSort' => $p->tanggal->format('Y-m-d'),
+                'keterangan' => $p->keterangan ?: ($p->status->value === 'approved' ? 'Penyaluran bantuan' : 'Penyaluran (menunggu verifikasi)'),
             ]);
 
         return $penerimaan->concat($penyaluran)
-            ->sortByDesc('tanggal')
+            ->sortByDesc('tanggalSort')
             ->values()
             ->take(50)
             ->all();
@@ -177,7 +183,7 @@ class DashboardController extends Controller
             'Lainnya' => 'bg-slate-600',
         ];
 
-        $rows = Penyaluran::with('mustahik')->get()
+        $rows = Penyaluran::where('status', DonationStatusEnum::APPROVED->value)->with('mustahik')->get()
             ->groupBy(fn (Penyaluran $p) => $p->mustahik?->kategori?->label() ?? 'Lainnya')
             ->map(fn (Collection $group) => (float) $group->sum('jumlah'));
 
@@ -206,7 +212,8 @@ class DashboardController extends Controller
                 ->whereYear('tanggal', $month->year)
                 ->whereMonth('tanggal', $month->month)
                 ->sum('jumlah');
-            $expense = (float) Penyaluran::whereYear('tanggal', $month->year)
+            $expense = (float) Penyaluran::where('status', DonationStatusEnum::APPROVED->value)
+                ->whereYear('tanggal', $month->year)
                 ->whereMonth('tanggal', $month->month)
                 ->sum('jumlah');
 
@@ -235,7 +242,8 @@ class DashboardController extends Controller
                 ->sum('jumlah');
         })->values()->toArray();
         $penyaluran = $months->map(function ($month) {
-            return (float) Penyaluran::whereYear('tanggal', $month->year)
+            return (float) Penyaluran::where('status', DonationStatusEnum::APPROVED->value)
+                ->whereYear('tanggal', $month->year)
                 ->whereMonth('tanggal', $month->month)
                 ->sum('jumlah');
         })->values()->toArray();

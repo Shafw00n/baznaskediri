@@ -7,7 +7,7 @@
     {{-- ═══════════════════════════════════════════════════════════════
          HERO — MUZAKI
     ═══════════════════════════════════════════════════════════════ --}}
-    <section class="relative bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
+    <section class="relative min-h-[100dvh] flex items-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
@@ -41,7 +41,7 @@
                 {{-- Stats mini --}}
                 <div class="reveal" style="transition-delay:0.15s">
                     {{-- TODO: ganti dengan foto asli aktivitas zakat BAZNAS Kota Kediri (1600x900) --}}
-                    <img src="https://picsum.photos/seed/baznas-muzaki/800/600" alt="Kegiatan penyaluran zakat BAZNAS Kota Kediri" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
+                    <img src="{{ str_starts_with($settings['muzaki_photo'] ?? '', 'http') ? $settings['muzaki_photo'] : asset($settings['muzaki_photo'] ?? 'https://picsum.photos/seed/baznas-muzaki/800/600') }}" alt="Kegiatan penyaluran zakat BAZNAS Kota Kediri" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
                     <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-8 space-y-5">
                         <h3 class="text-white font-bold text-lg">Statistik Terkini</h3>
                         <div class="grid grid-cols-2 gap-4">

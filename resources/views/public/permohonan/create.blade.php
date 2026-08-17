@@ -157,13 +157,22 @@
     <script>
         const nikInput = document.getElementById('nik');
         const status = document.getElementById('nik-status');
+        const daftarUrl = '{{ route('public.registrasi.form', ['tipe' => 'mustahik', 'kategori' => 'perorangan']) }}';
         let timer = null;
+        const lockFields = (lock) => {
+            ['nama', 'alamat', 'no_hp'].forEach(id => {
+                document.getElementById(id).readOnly = lock;
+                document.getElementById(id).classList.toggle('bg-slate-100', lock);
+                document.getElementById(id).classList.toggle('dark:bg-neutral-800', lock);
+            });
+        };
         nikInput.addEventListener('input', function () {
             clearTimeout(timer);
             const nik = this.value;
             if (nik.length !== 16) {
                 status.textContent = '';
                 status.className = 'text-xs text-slate-500 dark:text-neutral-400 mt-1';
+                lockFields(false);
                 return;
             }
             timer = setTimeout(() => {
@@ -171,13 +180,17 @@
                     .then(r => r.json().then(d => ({ ok: r.ok, d })))
                     .then(({ ok, d }) => {
                         if (!ok) {
-                            status.textContent = 'NIK tidak ditemukan. Data manual diperlukan.';
+                            status.innerHTML = 'NIK belum terdaftar sebagai mustahik aktif. <a href="' + daftarUrl + '" class="font-bold underline">Daftar sebagai mustahik</a> dulu.';
                             status.className = 'text-xs text-amber-600 dark:text-amber-400 mt-1';
+                            lockFields(false);
                             return;
                         }
                         document.getElementById('nama').value = d.nama || '';
-                        status.textContent = 'NIK terdaftar. Isi alamat & HP manual.';
+                        document.getElementById('alamat').value = d.alamat || '';
+                        document.getElementById('no_hp').value = d.no_hp || '';
+                        status.textContent = 'NIK terdaftar sebagai mustahik aktif. Data terisi otomatis.';
                         status.className = 'text-xs text-emerald-600 dark:text-emerald-400 mt-1';
+                        lockFields(true);
                     });
             }, 400);
         });

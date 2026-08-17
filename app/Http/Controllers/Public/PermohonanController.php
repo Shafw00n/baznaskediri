@@ -11,6 +11,7 @@ use App\Models\Program;
 use App\Services\FileUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PermohonanController extends Controller
 {
@@ -30,15 +31,20 @@ class PermohonanController extends Controller
             return response()->json(['message' => 'NIK harus 16 digit.'], 422);
         }
 
-        $mustahik = Mustahik::query()->where('nik', $nik)->first();
+        $mustahik = Mustahik::query()
+            ->where('nik', $nik)
+            ->where('status', \App\Enums\StatusMustahikEnum::AKTIF->value)
+            ->first();
 
         if (! $mustahik) {
-            return response()->json(['message' => 'NIK tidak ditemukan.'], 404);
+            return response()->json(['message' => 'NIK belum terdaftar sebagai mustahik aktif. Daftarkan diri terlebih dahulu.'], 422);
         }
 
         return response()->json([
             'nama' => $mustahik->nama,
             'nik' => $mustahik->nik,
+            'alamat' => $mustahik->alamat,
+            'no_hp' => $mustahik->no_hp,
         ]);
     }
 
@@ -53,7 +59,11 @@ class PermohonanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nik' => 'required|digits:16',
+            'nik' => [
+                'required',
+                'digits:16',
+                Rule::exists('mustahiks', 'nik')->where('status', \App\Enums\StatusMustahikEnum::AKTIF->value),
+            ],
             'nama' => 'required|string|max:255',
             'no_hp' => 'required|regex:/^(08)\d{8,11}$/',
             'email' => 'nullable|email|max:255',
@@ -63,15 +73,21 @@ class PermohonanController extends Controller
             'ktp' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
             'kk' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
             'dokumen_lainnya' => 'nullable|file|mimes:pdf,jpg,jpeg|max:2048',
+        ], [
+            'nik.exists' => 'NIK belum terdaftar sebagai mustahik aktif. Daftarkan diri terlebih dahulu melalui menu Daftar.',
         ]);
 
-        // Create permohonan record
+        $mustahik = Mustahik::where('nik', $validated['nik'])->firstOrFail();
+
+        // Create permohonan record — data identitas diambil dari data mustahik terverifikasi
         $permohonan = Permohonan::create([
             'reference_number' => 'PRQ-' . now()->format('Ymd') . '-' . strtoupper(Str::random(16)),
-            'nik' => $validated['nik'],
-            'nama' => $validated['nama'],
-            'no_hp' => $validated['no_hp'],
-            'email' => $validated['email'] ?? null,
+            'mustahik_id' => $mustahik->id,
+            'nik' => $mustahik->nik,
+            'nama' => $mustahik->nama,
+            'alamat' => $mustahik->alamat,
+            'no_hp' => $mustahik->no_hp,
+            'email' => $validated['email'] ?? $mustahik->email,
             'program_id' => $validated['program_id'],
             'status' => 'pending_verifikasi',
         ]);
@@ -88,7 +104,7 @@ class PermohonanController extends Controller
         foreach ($fileMapping as $inputKey => $fileType) {
             if ($request->hasFile($inputKey)) {
                 $file = $request->file($inputKey);
-                $filePath = $this->fileUploadService->storePermohonanFile($file, $fileType->value);
+                $filePath = $this->fileUploadService->storeDocumentProof($file);
                 
                 $permohonan->files()->create([
                     'file_type' => $fileType,
