@@ -7,6 +7,8 @@ enum MetodePembayaranEnum: string
     case TRANSFER = 'transfer';
     case TUNAI = 'tunai';
     case CEK = 'cek';
+    case QRIS = 'qris';
+    case MIDTRANS = 'midtrans';
 
     public function label(): string
     {
@@ -14,6 +16,8 @@ enum MetodePembayaranEnum: string
             self::TRANSFER => 'Transfer',
             self::TUNAI => 'Tunai',
             self::CEK => 'Cek',
+            self::QRIS => 'QRIS',
+            self::MIDTRANS => 'Midtrans',
         };
     }
 

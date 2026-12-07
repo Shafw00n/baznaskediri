@@ -24,8 +24,13 @@ class UpdatePenyaluranRequest extends FormRequest
     {
         return [
             'mustahik_id' => 'required|exists:mustahiks,id',
-            'jumlah' => 'required|numeric|min:0',
+            'jumlah' => 'required|numeric|gt:0',
             'jenis_bantuan' => 'required|string|max:255',
+            'kategori_program' => 'nullable|string|max:255',
+            'program_id' => 'nullable|exists:programs,id',
+            'sumber_dana' => ['nullable', \Illuminate\Validation\Rule::in(['zakat', 'infaq', 'sedekah', 'lainnya'])],
+            'asnaf' => 'nullable|string|max:100',
+            'keterangan' => 'nullable|string',
             'tanggal' => 'required|date',
             'bukti_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ];

@@ -1,93 +1,240 @@
 <x-app-layout>
     <x-slot name="title">
-        {{ __('Data Mustahik') }}
+        {{ __('Daftar Mustahik') }}
     </x-slot>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="p-6 text-gray-900">
-            <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-4">
-                <form method="GET" action="{{ route('mustahiks.index') }}" class="flex gap-2 flex-1">
-                    <input type="text" name="search" placeholder="Cari mustahik..." value="{{ request('search') }}"
-                        class="flex-1 min-w-0 border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm">
-                    <select name="sort" class="rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50 text-sm">
-                        <option value="created_at" @selected(($sort ?? 'created_at') === 'created_at')>Terbaru</option>
-                        <option value="nama" @selected(($sort ?? '') === 'nama')>Nama</option>
-                        <option value="kategori" @selected(($sort ?? '') === 'kategori')>Kategori</option>
-                        <option value="status" @selected(($sort ?? '') === 'status')>Status</option>
-                    </select>
-                    <select name="dir" class="rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50 text-sm" title="Urutan">
-                        <option value="desc" @selected(($direction ?? 'desc') === 'desc')>Z→A</option>
-                        <option value="asc" @selected(($direction ?? 'desc') === 'asc')>A→Z</option>
-                    </select>
-                    <x-primary-button><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>{{ __('Cari') }}</x-primary-button>
-                </form>
-                <div class="flex gap-2">
-                    <a href="{{ route('mustahiks.create') }}"
-                        class="inline-flex items-center px-4 py-2 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-500 focus:bg-emerald-500 active:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                        {{ __('Tambah Mustahik') }}
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        {{-- Header: Judul & Tombol Export / Registrasi --}}
+        <div class="p-6 pb-4 border-b border-gray-100">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 font-display">
+                    Daftar Mustahik
+                </h1>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('mustahiks.export', request()->query()) }}"
+                        class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                        Export to Excel
                     </a>
-                    <a href="{{ route('mustahiks.migrate') }}"
-                        class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
-                        {{ __('Import CSV') }}
+                    <a href="{{ route('mustahiks.create') }}"
+                        class="inline-flex items-center px-4 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                        Registrasi
                     </a>
                 </div>
             </div>
+        </div>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+        <div class="p-6 pt-4">
+            {{-- Tabs: filter kategori asnaf --}}
+            @php
+                $tab = $activeTab;
+                $tabs = ['semua' => 'Semua', 'fakir' => 'Fakir', 'miskin' => 'Miskin', 'lainnya' => 'Lainnya'];
+            @endphp
+            <div class="flex border-b border-gray-300 mb-4">
+                @foreach ($tabs as $value => $label)
+                    <a href="{{ route('mustahiks.index', array_merge(request()->query(), ['tab' => $value])) }}"
+                        class="px-8 py-2.5 text-xs border-t border-l border-r rounded-t-md transition-colors {{ $loop->first ? '' : 'ml-1' }} {{ $tab === $value ? 'bg-white text-gray-900 border-gray-300 -mb-px font-bold shadow-[0_-2px_4px_rgba(0,0,0,0.02)]' : 'bg-gray-100 text-gray-500 hover:text-gray-700 hover:bg-gray-50 border-transparent font-medium' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            {{-- Filter & Action Bar --}}
+            <form method="GET" action="{{ route('mustahiks.index') }}" class="mb-4" x-data="{
+                wilayahMap: {{ Js::from($wilayahData) }},
+                selectedKecamatan: '{{ request('kecamatan', '') }}',
+                selectedKelurahan: '{{ request('kelurahan', '') }}',
+                get availableKelurahans() {
+                    if (this.selectedKecamatan && this.wilayahMap[this.selectedKecamatan]) {
+                        return Object.keys(this.wilayahMap[this.selectedKecamatan]);
+                    }
+                    let all = [];
+                    for (let kec in this.wilayahMap) {
+                        all = all.concat(Object.keys(this.wilayahMap[kec]));
+                    }
+                    return all.sort();
+                },
+                onKecChange() {
+                    if (this.selectedKecamatan && this.selectedKelurahan) {
+                        const valid = Object.keys(this.wilayahMap[this.selectedKecamatan] || {});
+                        if (!valid.includes(this.selectedKelurahan)) {
+                            this.selectedKelurahan = '';
+                        }
+                    }
+                },
+                onKelChange() {
+                    if (this.selectedKelurahan) {
+                        for (let k in this.wilayahMap) {
+                            if (this.wilayahMap[k][this.selectedKelurahan]) {
+                                this.selectedKecamatan = k;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }">
+                <input type="hidden" name="tab" value="{{ $tab }}">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-2 items-center">
+                    {{-- Dropdown Action --}}
+                    <div class="sm:col-span-2">
+                        <select id="actionSelectMustahik" onchange="handleActionMustahik(this.value)"
+                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-2 pr-6 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            <option value="">Action</option>
+                            <option value="import">Import CSV</option>
+                        </select>
+                    </div>
+
+                    {{-- Filter Kecamatan --}}
+                    <div class="sm:col-span-2">
+                        <select name="kecamatan" x-model="selectedKecamatan" @change="onKecChange()"
+                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 px-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            <option value="">-- Kecamatan --</option>
+                            @foreach ($kecamatanList as $kec)
+                                <option value="{{ $kec }}" @selected(request('kecamatan') === $kec)>{{ $kec }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- Filter Kelurahan --}}
+                    <div class="sm:col-span-3">
+                        <select name="kelurahan" x-model="selectedKelurahan" @change="onKelChange()"
+                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 px-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            <option value="">-- Kelurahan (46 Kota Kediri) --</option>
+                            <template x-for="kel in availableKelurahans" :key="kel">
+                                <option :value="kel" x-text="kel" :selected="selectedKelurahan === kel"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    {{-- Input Keyword --}}
+                    <div class="sm:col-span-3">
+                        <input type="text" name="keyword" value="{{ request('keyword', request('search')) }}"
+                            placeholder="Cari nama, NIK, NRM..."
+                            class="w-full text-xs rounded border-gray-300 py-1.5 px-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                    </div>
+
+                    {{-- Tombol Filter --}}
+                    <div class="sm:col-span-2 flex items-center gap-1">
+                        <button type="submit"
+                            class="flex-1 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors text-center">
+                            Filter
+                        </button>
+                        @if(request('kecamatan') || request('kelurahan') || request('keyword'))
+                            <a href="{{ route('mustahiks.index', ['tab' => $tab]) }}" title="Reset Filter"
+                                class="px-2 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold rounded shadow-sm transition-colors">
+                                Reset
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                @if(request('kecamatan') || request('kelurahan') || request('keyword'))
+                    <div class="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                        <span class="font-semibold text-gray-700">Filter Aktif:</span>
+                        @if(request('kecamatan'))
+                            <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[11px] font-medium">{{ request('kecamatan') }}</span>
+                        @endif
+                        @if(request('kelurahan'))
+                            <span class="bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded text-[11px] font-medium">{{ request('kelurahan') }}</span>
+                        @endif
+                        @if(request('keyword'))
+                            <span class="bg-gray-100 text-gray-800 border border-gray-200 px-2 py-0.5 rounded text-[11px] font-medium">"{{ request('keyword') }}"</span>
+                        @endif
+                    </div>
+                @endif
+            </form>
+
+            {{-- Tabel SIMBA Data Mustahik --}}
+            <div class="overflow-x-auto border border-gray-200 rounded">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-white border-b-2 border-gray-700 text-gray-800 font-bold tracking-wider">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alamat</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kontak</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            <th class="w-12 px-3 py-2.5 text-center border-r border-gray-200">NO</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">NRM / NIK</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">TGL REGISTRASI</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">NAMA MUSTAHIK</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">WILAYAH (KELURAHAN/KEC)</th>
+                            <th class="w-48 px-4 py-2.5 text-center">TRANSAKSI</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($mustahiks as $mustahik)
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $loop->iteration }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $mustahik->nama }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $mustahik->alamat }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $mustahik->kontak }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $mustahik->kategori->label() }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">{{ $mustahik->status->label() }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <a href="{{ route('mustahiks.show', $mustahik) }}" title="Lihat detail"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition-colors hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></a>
-                                        <a href="{{ route('mustahiks.edit', $mustahik) }}" title="Edit"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white transition-colors hover:bg-amber-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
-                                        <a href="{{ route('mustahiks.assessment', $mustahik) }}" title="Assessment"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white transition-colors hover:bg-blue-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></a>
-                                        @can('delete', $mustahik)
-                                        <form method="POST" action="{{ route('mustahiks.destroy', $mustahik) }}" class="inline"
-                                            onsubmit="confirmDelete(this, 'Yakin ingin menghapus mustahik &quot;{{ $mustahik->nama }}&quot;?'); return false;">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Hapus" class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white transition-colors hover:bg-red-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
-                                        </form>
-                                        @endcan
+                            <tr class="hover:bg-blue-50/40 transition-colors">
+                                <td class="px-3 py-2.5 text-center font-medium text-gray-600 border-r border-gray-100">
+                                    {{ ($mustahiks->currentPage() - 1) * $mustahiks->perPage() + $loop->iteration }}
+                                </td>
+                                <td class="px-4 py-2.5 border-r border-gray-100">
+                                    <div class="font-mono text-gray-900 font-bold">{{ $mustahik->nrm ?? '-' }}</div>
+                                    <div class="font-mono text-[11px] text-gray-500">{{ $mustahik->nik ?? '-' }}</div>
+                                </td>
+                                <td class="px-4 py-2.5 text-gray-600 border-r border-gray-100">
+                                    {{ \Carbon\Carbon::parse($mustahik->created_at)->format('d/m/Y') }}
+                                </td>
+                                <td class="px-4 py-2.5 border-r border-gray-100">
+                                    <a href="{{ route('mustahiks.show', $mustahik) }}"
+                                       class="text-[#007bff] hover:text-[#0056b3] hover:underline font-semibold"
+                                       title="Klik untuk melihat detail & profil">
+                                        {{ $mustahik->nama }}
+                                    </a>
+                                    <div class="text-[11px] text-gray-500">
+                                        <span class="inline-block bg-gray-100 text-gray-700 px-1.5 py-0.2 rounded text-[10px] uppercase font-semibold">{{ $mustahik->kategori?->value ?? '-' }}</span>
+                                        @if($mustahik->desil)
+                                            <span class="text-gray-400">| Desil {{ $mustahik->desil }}</span>
+                                        @endif
                                     </div>
+                                </td>
+                                <td class="px-4 py-2.5 border-r border-gray-100">
+                                    <div class="font-semibold text-gray-900 flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+                                        {{ $mustahik->kelurahan ?? '-' }}
+                                    </div>
+                                    <div class="text-[11px] text-gray-500 ml-4.5">
+                                        {{ $mustahik->kecamatan ?? 'Kota Kediri' }}
+                                        @if($mustahik->rt || $mustahik->rw)
+                                            (RT {{ $mustahik->rt ?? '00' }}/RW {{ $mustahik->rw ?? '00' }})
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5 text-center space-x-1.5 whitespace-nowrap">
+                                    <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id]) }}"
+                                        class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors"
+                                        title="Input Bantuan / Penyaluran Dana">
+                                        Terima Dana
+                                    </a>
+                                    <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id, 'sumber' => 'mpzis']) }}"
+                                        class="inline-block px-2.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors"
+                                        title="Transaksi MPZIS">
+                                        MPZIS
+                                    </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-4 text-center text-gray-500">Tidak ada data mustahik.</td>
+                                <td colspan="6" class="px-6 py-8 text-center text-gray-400 italic">
+                                    Tidak ada data mustahik yang cocok dengan kriteria filter.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div class="mt-4">
-                {{ $mustahiks->links() }}
+            {{-- Pagination footer --}}
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-500">
+                <div>
+                    Menampilkan {{ $mustahiks->firstItem() ?? 0 }} - {{ $mustahiks->lastItem() ?? 0 }} dari {{ $mustahiks->total() }} data
+                </div>
+                <div>
+                    {{ $mustahiks->links() }}
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        function handleActionMustahik(val) {
+            if (val === 'import') {
+                window.location.href = "{{ route('mustahiks.migrate') }}";
+            }
+        }
+    </script>
 </x-app-layout>

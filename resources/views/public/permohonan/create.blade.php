@@ -41,7 +41,7 @@
                 <form method="POST" action="{{ route('public.permohonan.store') }}" enctype="multipart/form-data" class="space-y-5">
                     @csrf
 
-                    <div class="grid sm:grid-cols-2 gap-5">
+                    <div class="grid sm:grid-cols-3 gap-5">
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
                                 <i class="ti ti-id-badge-2 text-base text-emerald-600 dark:text-emerald-400"></i>
@@ -62,16 +62,111 @@
                                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-sm shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-800 outline-none transition-all" required>
                             @error('nama')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                         </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                                <i class="ti ti-gender-bigender text-base text-emerald-600 dark:text-emerald-400"></i>
+                                Jenis Kelamin
+                            </label>
+                            <select name="jenis_kelamin"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-sm shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-800 outline-none transition-all">
+                                <option value="">-- Pilih --</option>
+                                <option value="LAKI-LAKI" @selected(old('jenis_kelamin') === 'LAKI-LAKI' || old('jenis_kelamin') === 'L')>Laki-laki</option>
+                                <option value="PEREMPUAN" @selected(old('jenis_kelamin') === 'PEREMPUAN' || old('jenis_kelamin') === 'P')>Perempuan</option>
+                            </select>
+                            @error('jenis_kelamin')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                        </div>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
-                            <i class="ti ti-map-pin text-base text-emerald-600 dark:text-emerald-400"></i>
-                            Alamat <span class="text-red-500">*</span>
-                        </label>
-                        <textarea name="alamat" id="alamat" rows="2" placeholder="Alamat lengkap domisili"
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-sm shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-800 outline-none transition-all" required>{{ old('alamat') }}</textarea>
-                        @error('alamat')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                    {{-- Wilayah Domisili Kota Kediri (Kelurahan & Kecamatan) --}}
+                    <div x-data="{
+                        wilayahMap: {{ Js::from($wilayahData ?? []) }},
+                        selectedKecamatan: '{{ old('kecamatan', '') }}',
+                        selectedKelurahan: '{{ old('kelurahan', '') }}',
+                        kodePos: '{{ old('kode_pos', '') }}',
+                        get availableKelurahans() {
+                            if (this.selectedKecamatan && this.wilayahMap[this.selectedKecamatan]) {
+                                return Object.keys(this.wilayahMap[this.selectedKecamatan]);
+                            }
+                            let all = [];
+                            for (let kec in this.wilayahMap) {
+                                all = all.concat(Object.keys(this.wilayahMap[kec]));
+                            }
+                            return all.sort();
+                        },
+                        onKecChange() {
+                            if (this.selectedKecamatan && this.selectedKelurahan) {
+                                const validKels = Object.keys(this.wilayahMap[this.selectedKecamatan] || {});
+                                if (!validKels.includes(this.selectedKelurahan)) {
+                                    this.selectedKelurahan = '';
+                                    this.kodePos = '';
+                                }
+                            }
+                        },
+                        onKelChange() {
+                            if (this.selectedKelurahan) {
+                                for (let kec in this.wilayahMap) {
+                                    if (this.wilayahMap[kec][this.selectedKelurahan]) {
+                                        this.selectedKecamatan = kec;
+                                        this.kodePos = this.wilayahMap[kec][this.selectedKelurahan];
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }" class="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 space-y-3">
+                        <div class="flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                            <i class="ti ti-map-pin-filled text-sm text-emerald-600"></i>
+                            Domisili Kelurahan Kota Kediri
+                        </div>
+
+                        <div class="grid sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-neutral-400 mb-1">Kecamatan</label>
+                                <select name="kecamatan" x-model="selectedKecamatan" @change="onKecChange()"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-xs shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none">
+                                    <option value="">-- Pilih Kecamatan --</option>
+                                    @foreach ($kecamatanList ?? [] as $kec)
+                                        <option value="{{ $kec }}">{{ $kec }}</option>
+                                    @endforeach
+                                </select>
+                                @error('kecamatan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-neutral-400 mb-1">Kelurahan</label>
+                                <select name="kelurahan" x-model="selectedKelurahan" @change="onKelChange()"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-xs shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none">
+                                    <option value="">-- Pilih Kelurahan --</option>
+                                    <template x-for="kel in availableKelurahans" :key="kel">
+                                        <option :value="kel" x-text="kel"></option>
+                                    </template>
+                                </select>
+                                @error('kelurahan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 dark:text-neutral-400 mb-1">RT</label>
+                                    <input type="text" name="rt" value="{{ old('rt') }}" placeholder="01" maxlength="5"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-xs shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 dark:text-neutral-400 mb-1">RW</label>
+                                    <input type="text" name="rw" value="{{ old('rw') }}" placeholder="02" maxlength="5"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-xs shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-neutral-400 mb-1">
+                                Alamat Jalan / Gang / No. Rumah <span class="text-red-500">*</span>
+                            </label>
+                            <textarea name="alamat" id="alamat" rows="2" placeholder="Contoh: Jl. Dandangan Gang Mandiri No. 12"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-xs shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all" required>{{ old('alamat') }}</textarea>
+                            @error('alamat')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                        </div>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-5">
@@ -100,14 +195,28 @@
                             <i class="ti ti-heart-handshake text-base text-emerald-600 dark:text-emerald-400"></i>
                             Program Bantuan <span class="text-red-500">*</span>
                         </label>
-                        <select name="program_id"
+                        <select name="program_id" required
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-sm shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-800 outline-none transition-all">
                             <option value="">-- Pilih Program --</option>
                             @foreach ($programs as $program)
-                                <option value="{{ $program->id }}" {{ old('program_id') == $program->id ? 'selected' : '' }}>{{ $program->nama }}</option>
+                                <option value="{{ $program->id }}" {{ old('program_id', request('program_id')) == $program->id ? 'selected' : '' }}>{{ $program->nama }}</option>
                             @endforeach
                         </select>
                         @error('program_id')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                            <i class="ti ti-cash text-base text-emerald-600 dark:text-emerald-400"></i>
+                            Nominal Bantuan yang Diajukan (Rp) <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">Rp</span>
+                            <input type="number" name="nominal_pengajuan" value="{{ old('nominal_pengajuan') }}" required min="10000" step="5000" placeholder="Contoh: 1000000"
+                                class="w-full pl-12 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 text-sm shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-800 outline-none transition-all">
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Masukkan perkiraan kebutuhan dana yang diajukan</p>
+                        @error('nominal_pengajuan')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
@@ -160,11 +269,10 @@
         const daftarUrl = '{{ route('public.registrasi.form', ['tipe' => 'mustahik', 'kategori' => 'perorangan']) }}';
         let timer = null;
         const lockFields = (lock) => {
-            ['nama', 'alamat', 'no_hp'].forEach(id => {
-                document.getElementById(id).readOnly = lock;
-                document.getElementById(id).classList.toggle('bg-slate-100', lock);
-                document.getElementById(id).classList.toggle('dark:bg-neutral-800', lock);
-            });
+            const nama = document.getElementById('nama');
+            nama.readOnly = lock;
+            nama.classList.toggle('bg-slate-100', lock);
+            nama.classList.toggle('dark:bg-neutral-800', lock);
         };
         nikInput.addEventListener('input', function () {
             clearTimeout(timer);
@@ -180,15 +288,17 @@
                     .then(r => r.json().then(d => ({ ok: r.ok, d })))
                     .then(({ ok, d }) => {
                         if (!ok) {
-                            status.innerHTML = 'NIK belum terdaftar sebagai mustahik aktif. <a href="' + daftarUrl + '" class="font-bold underline">Daftar sebagai mustahik</a> dulu.';
+                            if (r.status === 429) {
+                                status.textContent = d.message || 'Terlalu banyak percobaan. Coba lagi nanti.';
+                            } else {
+                                status.innerHTML = 'NIK belum terdaftar sebagai mustahik aktif. <a href="' + daftarUrl + '" class="font-bold underline">Daftar sebagai mustahik</a> dulu.';
+                            }
                             status.className = 'text-xs text-amber-600 dark:text-amber-400 mt-1';
                             lockFields(false);
                             return;
                         }
                         document.getElementById('nama').value = d.nama || '';
-                        document.getElementById('alamat').value = d.alamat || '';
-                        document.getElementById('no_hp').value = d.no_hp || '';
-                        status.textContent = 'NIK terdaftar sebagai mustahik aktif. Data terisi otomatis.';
+                        status.textContent = 'NIK terdaftar sebagai mustahik aktif. Nama terisi otomatis; lengkapi alamat dan no HP.';
                         status.className = 'text-xs text-emerald-600 dark:text-emerald-400 mt-1';
                         lockFields(true);
                     });

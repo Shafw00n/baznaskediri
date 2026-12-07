@@ -16,7 +16,31 @@
     </section>
 
     <section class="py-16 bg-slate-50 dark:bg-neutral-900/60">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {{-- Featured Card: Muzaki UPZ --}}
+            <div class="mb-8 rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider text-amber-300">
+                        <i class="ti ti-shield-check text-sm"></i> Portal Khusus Muzaki UPZ
+                    </span>
+                    <h3 class="font-display font-black text-xl sm:text-2xl text-white">
+                        Daftar Sebagai Muzaki UPZ (Donatur Terdaftar)
+                    </h3>
+                    <p class="text-xs sm:text-sm text-emerald-100 max-w-xl leading-relaxed">
+                        Miliki akun login pribadi untuk memantau riwayat kas masuk ZIS, cetak kuitansi resmi ber-NPWZ, dan terdata di Unit Pengumpul Zakat BAZNAS Kota Kediri.
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+                    <a href="{{ route('muzaki-upz.register') }}"
+                       class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs uppercase tracking-wider shadow-md transition-all text-center flex items-center justify-center gap-2">
+                        <i class="ti ti-user-plus text-base"></i> Daftar Muzaki UPZ
+                    </a>
+                    <a href="{{ route('muzaki-upz.login') }}"
+                       class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs uppercase tracking-wider transition-all text-center flex items-center justify-center gap-2">
+                        <i class="ti ti-login text-base"></i> Masuk Akun UPZ
+                    </a>
+                </div>
+            </div>
 
             <div class="grid gap-6 md:grid-cols-2">
                 {{-- Muzaki --}}

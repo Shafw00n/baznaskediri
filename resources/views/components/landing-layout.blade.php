@@ -43,7 +43,7 @@
     <script>
         (function () {
             var t = localStorage.getItem('theme');
-            if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            if (t === 'dark') {
                 document.documentElement.classList.add('dark');
             }
         })();
@@ -64,9 +64,9 @@
         .dot-pattern { background-image: radial-gradient(circle, #d1fae5 1px, transparent 1px); background-size: 28px 28px; }
         .dot-pattern-dark { background-image: radial-gradient(circle, rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 28px 28px; }
         .navbar-scrolled { box-shadow: 0 1px 20px rgba(0,0,0,0.08); backdrop-filter: blur(12px); background-color: rgba(255,255,255,0.95) !important; }
-        .dark .navbar-scrolled { background-color: rgba(23,23,23,0.95) !important; }
-        @keyframes marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
-        .marquee-track { animation: marquee 22s linear infinite; will-change: transform; backface-visibility: hidden; }
+        @keyframes marquee { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }
+        .marquee-track { width: max-content; animation: marquee 60s linear infinite; will-change: transform; backface-visibility: hidden; }
+        .marquee-track:hover { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
         .hero-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; animation: heroFade 20s infinite; }
         .hero-slide:nth-child(1) { animation-delay: 0s; }
@@ -103,8 +103,10 @@
                     <a href="{{ route('landing') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Beranda</a>
                     <a href="{{ route('landing.muzaki') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing.muzaki') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Muzaki</a>
                     <a href="{{ route('landing.mustahik') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('landing.mustahik') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Mustahik</a>
-                    <a href="{{ route('public.permohonan.create') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('public.permohonan.create') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Permohonan</a>
                     <a href="{{ route('public.registrasi.pilih') }}" class="px-4 py-2 rounded-full text-sm font-semibold transition-all {{ request()->routeIs('public.registrasi.*') ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'text-slate-600 dark:text-neutral-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30' }}">Daftar</a>
+                    <a href="{{ route('public.bayar-zis') }}" class="px-4 py-2 rounded-full text-sm font-bold transition-all {{ request()->routeIs('public.bayar-zis*') ? 'bg-amber-500 text-slate-900 shadow-md' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/20' }} flex items-center gap-1.5">
+                        <i class="ti ti-heart-handshake text-base"></i> Bayar ZIS
+                    </a>
                 </div>
 
                 <div class="hidden lg:flex items-center gap-3">
@@ -112,17 +114,23 @@
                         <i x-show="!isDark" class="ti ti-moon text-xl"></i>
                         <i x-show="isDark" x-cloak class="ti ti-sun text-xl"></i>
                     </button>
-                    <a href="{{ route('public.permohonan.create') }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-br from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg shadow-emerald-600/25 hover:shadow-emerald-600/40 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
-                        <i class="ti ti-plus text-base"></i>
-                        Ajukan Bantuan
-                    </a>
                     @auth
-                    <a href="{{ route('dashboard') }}" class="px-4 py-2.5 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-sm font-medium transition-all">Dashboard</a>
+                        @if (Auth::user()->isMuzakiUpz())
+                            <a href="{{ route('muzaki-upz.dashboard') }}" class="px-4 py-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 text-sm font-bold transition-all flex items-center gap-1.5">
+                                <i class="ti ti-layout-dashboard text-base"></i> Portal Muzaki
+                            </a>
+                        @else
+                            <a href="{{ route('dashboard') }}" class="px-4 py-2.5 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-sm font-medium transition-all">Dashboard</a>
+                        @endif
                     @else
-                    <a href="{{ route('login') }}" class="px-4 py-2.5 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-sm font-medium transition-all flex items-center gap-1.5">
-                        <i class="ti ti-arrow-up-right text-base"></i>
-                        Login Admin
-                    </a>
+                        <a href="{{ route('muzaki-upz.login') }}" class="px-3.5 py-2 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
+                            <i class="ti ti-user-check text-sm"></i>
+                            Portal Muzaki UPZ
+                        </a>
+                        <a href="{{ route('login') }}" class="px-3.5 py-2 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-xs font-medium transition-all flex items-center gap-1">
+                            <i class="ti ti-lock text-sm"></i>
+                            Amil
+                        </a>
                     @endauth
                 </div>
 
@@ -148,13 +156,14 @@
                 $layoutSettings['contact_phone'] ? ('Telepon: ' . $layoutSettings['contact_phone']) : null,
                 '"Ambillah zakat dari sebagian harta mereka, dengan zakat itu kamu membersihkan dan mensucikan mereka" — QS. At-Taubah: 103',
             ]);
+            $marqueeBlock = array_merge($marqueeItems, $marqueeItems);
         @endphp
-        <div class="bg-emerald-950 text-emerald-100 overflow-hidden" aria-hidden="true">
+        <div class="bg-emerald-950 text-emerald-100 overflow-hidden select-none" aria-hidden="true">
             <div class="marquee-track flex items-center whitespace-nowrap h-8 sm:h-9 lg:h-10 text-[11px] sm:text-xs lg:text-sm">
                 @for($r = 0; $r < 2; $r++)
                 <div class="flex items-center shrink-0">
-                    @foreach($marqueeItems as $item)
-                    <span class="flex items-center gap-2 px-4"><i class="ti ti-point-filled text-[8px] text-amber-400"></i>{{ $item }}</span>
+                    @foreach($marqueeBlock as $item)
+                    <span class="flex items-center gap-2 px-5"><i class="ti ti-point-filled text-[8px] text-amber-400"></i>{{ $item }}</span>
                     @endforeach
                 </div>
                 @endfor
@@ -168,14 +177,24 @@
             <a href="{{ route('landing') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Beranda</a>
             <a href="{{ route('landing.muzaki') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing.muzaki') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Muzaki - Bayar Zakat</a>
             <a href="{{ route('landing.mustahik') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('landing.mustahik') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Mustahik - Ajukan Bantuan</a>
-            <a href="{{ route('public.permohonan.create') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800">Form Permohonan</a>
             <a href="{{ route('public.registrasi.pilih') }}" class="flex px-4 py-2.5 rounded-2xl text-sm font-medium {{ request()->routeIs('public.registrasi.*') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/40' : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800' }}">Daftar Muzaki / Mustahik</a>
+            <a href="{{ route('public.bayar-zis') }}" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold text-amber-800 bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300">
+                <i class="ti ti-heart-handshake text-base"></i> Bayar ZIS Online
+            </a>
             <div class="pt-2 border-t border-slate-100 dark:border-neutral-800 flex flex-col gap-2">
-                <a href="{{ route('public.permohonan.create') }}" class="w-full text-center py-2.5 bg-emerald-600 text-white text-sm font-semibold rounded-full">Ajukan Bantuan</a>
                 @auth
-                <a href="{{ route('dashboard') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-full">Dashboard Admin</a>
+                    @if (Auth::user()->isMuzakiUpz())
+                        <a href="{{ route('muzaki-upz.dashboard') }}" class="w-full text-center py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
+                            <i class="ti ti-layout-dashboard text-base"></i> Portal Muzaki UPZ
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-2xl">Dashboard Admin</a>
+                    @endif
                 @else
-                <a href="{{ route('login') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-full">Login Admin</a>
+                    <a href="{{ route('muzaki-upz.login') }}" class="w-full text-center py-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
+                        <i class="ti ti-user-check text-base"></i> Portal Muzaki UPZ
+                    </a>
+                    <a href="{{ route('login') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-2xl">Login Amil</a>
                 @endauth
             </div>
         </div>
@@ -217,7 +236,6 @@
                         <li><a href="{{ route('landing') }}" class="text-sm text-slate-400 hover:text-emerald-400 transition-colors">Beranda</a></li>
                         <li><a href="{{ route('landing.muzaki') }}" class="text-sm text-slate-400 hover:text-emerald-400 transition-colors">Halaman Muzaki</a></li>
                         <li><a href="{{ route('landing.mustahik') }}" class="text-sm text-slate-400 hover:text-emerald-400 transition-colors">Halaman Mustahik</a></li>
-                        <li><a href="{{ route('public.permohonan.create') }}" class="text-sm text-slate-400 hover:text-emerald-400 transition-colors">Form Permohonan</a></li>
                         <li><a href="{{ route('login') }}" class="text-sm text-slate-400 hover:text-emerald-400 transition-colors">Login Admin</a></li>
                     </ul>
                 </div>

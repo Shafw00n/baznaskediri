@@ -3,15 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\Muzaki;
+use App\Enums\DonationStatusEnum;
 use App\Enums\JenisMuzakiEnum;
 use App\Enums\PermissionEnum;
 use App\Http\Requests\StoreMuzakiRequest;
 use App\Http\Requests\UpdateMuzakiRequest;
 use App\Services\CsvImportService;
+use App\Services\MuzakiExportWriter;
+use App\Services\MuzakiImportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 class MuzakiController extends Controller
 {
@@ -24,18 +29,71 @@ class MuzakiController extends Controller
 
         $query = Muzaki::query();
         
-        if ($request->has('search')) {
-            $query->where('nama', 'like', '%' . $request->search . '%')
-                  ->orWhere('alamat', 'like', '%' . $request->search . '%')
-                  ->orWhere('kontak', 'like', '%' . $request->search . '%');
+        $activeTab = $request->get('tab', 'perorangan');
+        if ($activeTab === 'lembaga') {
+            $query->where('jenis', JenisMuzakiEnum::LEMBAGA);
+        } else {
+            $query->where('jenis', JenisMuzakiEnum::INDIVIDU);
         }
-        
-        $sort = in_array($request->get('sort'), ['nama', 'jenis', 'alamat', 'created_at'], true) ? $request->get('sort') : 'created_at';
+
+        $keyword = $request->get('keyword') ?? $request->get('search');
+        if (!empty($keyword)) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama', 'like', "%{$keyword}%")
+                  ->orWhere('no_registrasi', 'like', "%{$keyword}%")
+                  ->orWhere('npwz', 'like', "%{$keyword}%")
+                  ->orWhere('nik', 'like', "%{$keyword}%")
+                  ->orWhere('email', 'like', "%{$keyword}%")
+                  ->orWhere('no_hp', 'like', "%{$keyword}%")
+                  ->orWhere('lembaga_instansi', 'like', "%{$keyword}%")
+                  ->orWhere('alamat', 'like', "%{$keyword}%")
+                  ->orWhere('alamat_rumah', 'like', "%{$keyword}%")
+                  ->orWhere('alamat_kerja', 'like', "%{$keyword}%");
+            });
+        }
+
+        $instansi = $request->get('instansi');
+        if (!empty($instansi)) {
+            $query->where('lembaga_instansi', $instansi);
+        }
+
+        $selectedStatus = $request->get('status', '');
+        if ($selectedStatus === 'aktif') {
+            $query->where('is_active', true);
+        } elseif ($selectedStatus === 'nonaktif') {
+            $query->where('is_active', false);
+        } else {
+            $selectedStatus = '';
+        }
+
+        $query->withSum(['donasis as total_zis' => fn ($d) => $d
+            ->where('status', DonationStatusEnum::APPROVED->value)], 'jumlah');
+
+        $sortable = ['nama', 'jenis', 'created_at', 'npwz', 'no_registrasi', 'total_zis', 'is_active'];
+        $sort = in_array($request->get('sort'), $sortable, true) ? $request->get('sort') : 'created_at';
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
-        $muzakis = $query->orderBy($sort, $direction)->paginate(10);
+        $perPage = (int) $request->get('per_page', 15);
+        if (! in_array($perPage, [15, 25, 50, 100], true)) {
+            $perPage = 15;
+        }
 
-        return view('muzakis.index', compact('muzakis', 'sort', 'direction'));
+        $instansiList = Muzaki::query()
+            ->whereNotNull('lembaga_instansi')
+            ->where('lembaga_instansi', '!=', '')
+            ->distinct()
+            ->orderBy('lembaga_instansi')
+            ->pluck('lembaga_instansi');
+
+        $muzakis = $query->orderBy($sort, $direction)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $hasFilter = ! empty($keyword) || ! empty($instansi) || $selectedStatus !== '';
+
+        return view('muzakis.index', compact(
+            'muzakis', 'instansiList', 'activeTab', 'sort', 'direction', 'perPage', 'selectedStatus', 'hasFilter'
+        ));
     }
 
     /**
@@ -94,7 +152,7 @@ class MuzakiController extends Controller
                          ->with('success', 'Muzaki berhasil diperbarui.');
     }
 
-    public function export(Request $request)
+    public function export(Request $request, MuzakiExportWriter $writer)
     {
         abort_unless($request->user()->hasPermission(PermissionEnum::EXPORT_DATA), 403);
 
@@ -104,21 +162,40 @@ class MuzakiController extends Controller
             $query->where('nama', 'like', '%' . $request->search . '%');
         }
 
-        $filename = 'muzakis-' . now()->format('Ymd-His') . '.csv';
+        $muzakis = $query->orderBy('nama')->get();
+        $format = $request->get('format');
 
-        return response()->streamDownload(function () use ($query) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['ID', 'Nama', 'NPWP', 'NIK', 'Jenis', 'No. HP', 'Email', 'Status', 'Tanggal Daftar']);
-            foreach ($query->get() as $m) {
-                fputcsv($handle, [
-                    $m->id, $m->nama, $m->npwp, $m->nik, $m->jenis?->value,
-                    $m->no_hp, $m->email, $m->is_active ? 'aktif' : 'nonaktif',
-                    $m->created_at?->format('Y-m-d'),
-                ]);
-            }
-            fclose($handle);
-        }, $filename);
+        if ($format === 'pdf') {
+            $pdf = Pdf::loadView('muzakis.pdf', compact('muzakis'))
+                ->setPaper('a4', 'landscape');
+
+            return $pdf->stream('muzakis-' . now()->format('Ymd-His') . '.pdf');
+        }
+
+        if ($format === 'csv') {
+            $filename = 'muzakis-' . now()->format('Ymd-His') . '.csv';
+
+            return response()->streamDownload(function () use ($muzakis) {
+                $handle = fopen('php://output', 'w');
+                fwrite($handle, "\xEF\xBB\xBF");
+                fputcsv($handle, ['ID', 'Nama', 'NPWP', 'NIK', 'Jenis', 'No. HP', 'Email', 'Status', 'Tanggal Daftar']);
+                foreach ($muzakis as $m) {
+                    fputcsv($handle, [
+                        $m->id, $m->nama, $m->npwp, $m->nik, $m->jenis?->value,
+                        $m->no_hp, $m->email, $m->is_active ? 'aktif' : 'nonaktif',
+                        $m->created_at?->format('Y-m-d'),
+                    ]);
+                }
+                fclose($handle);
+            }, $filename);
+        }
+
+        $filename = 'muzakis-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($writer->build($muzakis), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
     /**
@@ -237,6 +314,130 @@ class MuzakiController extends Controller
 
         return redirect()->route('muzakis.index')
             ->with('success', $imported . ' muzaki berhasil diimpor.');
+    }
+
+    /**
+     * Form import data muzaki dari Excel (format migrasi perorangan).
+     */
+    public function importForm()
+    {
+        $this->authorize('create', Muzaki::class);
+
+        return view('muzakis.import', ['rows' => collect(), 'summary' => null, 'fileName' => null]);
+    }
+
+    /**
+     * Preview hasil parse file Excel sebelum impor.
+     */
+    public function importPreview(Request $request, MuzakiImportService $service)
+    {
+        $this->authorize('create', Muzaki::class);
+
+        $request->validate([
+            'excel_file' => 'required|file|mimes:xlsx|max:5120',
+        ], [
+            'excel_file.required' => 'Pilih file Excel yang ingin diimpor.',
+            'excel_file.mimes' => 'Format file harus .xlsx.',
+            'excel_file.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        try {
+            $result = $service->parse($request->file('excel_file'));
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['excel_file' => $e->getMessage()]);
+        }
+
+        session([
+            'muzaki_import_rows' => $result['rows']->all(),
+            'muzaki_import_file' => $request->file('excel_file')->getClientOriginalName(),
+        ]);
+
+        return view('muzakis.import', [
+            'rows' => $result['rows'],
+            'summary' => $result['summary'],
+            'fileName' => $request->file('excel_file')->getClientOriginalName(),
+        ]);
+    }
+
+    /**
+     * Simpan baris terpilih menjadi data muzaki.
+     */
+    public function importCommit(Request $request)
+    {
+        $this->authorize('create', Muzaki::class);
+
+        $validated = $request->validate([
+            'selected' => ['required', 'array', 'min:1'],
+            'selected.*' => ['integer'],
+        ], [
+            'selected.required' => 'Centang minimal satu baris yang ingin diimpor.',
+            'selected.min' => 'Centang minimal satu baris yang ingin diimpor.',
+        ]);
+
+        $rows = collect(session('muzaki_import_rows', []));
+
+        if ($rows->isEmpty()) {
+            return redirect()->route('muzakis.import')
+                ->withErrors(['excel_file' => 'Sesi impor sudah berakhir. Silakan unggah ulang file Anda.']);
+        }
+
+        $selected = array_map('strval', $validated['selected']);
+        $picked = $rows->filter(
+            fn (array $row) => in_array((string) $row['row_number'], $selected, true)
+                && ($row['status'] ?? '') === 'baru'
+                && ($row['errors'] ?? []) === []
+        )->values();
+
+        if ($picked->isEmpty()) {
+            return back()->withErrors(['selected' => 'Tidak ada baris valid yang dipilih.']);
+        }
+
+        [$imported, $skipped] = DB::transaction(function () use ($picked) {
+            $imported = 0;
+            $skipped = 0;
+
+            foreach ($picked as $row) {
+                $npwz = $row['npwz'] ?? null;
+                $noReg = $row['no_reg'] ?? null;
+
+                $duplikat = ($npwz !== null && Muzaki::withTrashed()->where('npwz', $npwz)->exists())
+                    || ($noReg !== null && Muzaki::withTrashed()->where('no_registrasi', $noReg)->exists());
+
+                if ($duplikat) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $muzaki = new Muzaki;
+                $muzaki->fill([
+                    'nama' => $row['nama'],
+                    'npwz' => $npwz,
+                    'no_registrasi' => $noReg,
+                    'jenis' => JenisMuzakiEnum::INDIVIDU,
+                    'is_active' => true,
+                ]);
+
+                if (! empty($row['tgl_reg'])) {
+                    $muzaki->created_at = $row['tgl_reg'].' 00:00:00';
+                }
+
+                $muzaki->save();
+                $imported++;
+            }
+
+            return [$imported, $skipped];
+        });
+
+        session()->forget(['muzaki_import_rows', 'muzaki_import_file']);
+
+        $message = 'Berhasil mengimpor '.$imported.' data muzaki dari Excel.';
+        if ($skipped > 0) {
+            $message .= ' '.$skipped.' baris dilewati karena sudah terdaftar.';
+        }
+
+        return redirect()->route('muzakis.index')
+            ->with('success', $message);
     }
 
     /**

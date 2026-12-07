@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="title">
-        {{ __('Tambah Muzaki') }}
+        {{ __('Registrasi Muzaki') }}
     </x-slot>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">

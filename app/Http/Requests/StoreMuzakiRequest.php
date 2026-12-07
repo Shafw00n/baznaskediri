@@ -43,6 +43,8 @@ class StoreMuzakiRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'alamat' => ['nullable', 'string'],
             'kontak' => ['nullable', 'string', 'max:255'],
+            'nip' => ['nullable', 'string', 'max:30'],
+            'lembaga_instansi' => ['nullable', 'string', 'max:255'],
         ];
     }
 

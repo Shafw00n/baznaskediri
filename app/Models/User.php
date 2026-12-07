@@ -8,12 +8,13 @@ use App\Enums\RoleEnum;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'is_active', 'permissions', 'amil_tipe'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_active', 'must_change_password', 'permissions', 'amil_tipe', 'muzaki_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -36,14 +37,41 @@ class User extends Authenticatable
         return $this->role === RoleEnum::SUPERADMIN;
     }
 
-    public function isStaff(): bool
+    public function isMuzakiUpz(): bool
     {
-        return $this->role === RoleEnum::STAFF;
+        return $this->role === RoleEnum::MUZAKI_UPZ;
+    }
+
+    /**
+     * Check if this user is an amil/backoffice role (not muzaki_upz).
+     */
+    public function isAmilRole(): bool
+    {
+        return $this->role?->isAmil() ?? false;
+    }
+
+    public function muzaki(): BelongsTo
+    {
+        return $this->belongsTo(Muzaki::class);
     }
 
     public function hasPermission(PermissionEnum|string $permission): bool
     {
         $perm = $permission instanceof PermissionEnum ? $permission->value : $permission;
+
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (! $this->isAmilRole()) {
+            return false;
+        }
+
+        // Hak kelola Program & Media hanya otomatis dimiliki Superadmin;
+        // Admin/Staff lain harus mendapat izin eksplisit dari Superadmin via RBAC.
+        if (in_array($perm, PermissionEnum::superadminManagedValues(), true)) {
+            return in_array($perm, $this->permissions ?? [], true);
+        }
 
         if ($this->isAdmin()) {
             return true;
@@ -51,16 +79,6 @@ class User extends Authenticatable
 
         return in_array($perm, self::staffPermissions(), true)
             || in_array($perm, $this->permissions ?? [], true);
-    }
-
-    /**
-     * Permissions efektif: default staff ditambah override per-user.
-     *
-     * @return array<int, string>
-     */
-    public function grantedPermissions(): array
-    {
-        return array_values(array_unique(array_merge(self::staffPermissions(), $this->permissions ?? [])));
     }
 
     /**
@@ -86,6 +104,7 @@ class User extends Authenticatable
             PermissionEnum::UPDATE_PENYALURAN->value,
             PermissionEnum::VIEW_LAPORAN->value,
             PermissionEnum::EXPORT_DATA->value,
+            PermissionEnum::VIEW_PROGRAMS->value,
         ];
     }
 
@@ -101,6 +120,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => RoleEnum::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'permissions' => 'array',
             'amil_tipe' => AmilTipeEnum::class,
         ];

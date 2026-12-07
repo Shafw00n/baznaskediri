@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\KategoriMustahikEnum;
+use App\Enums\RoleEnum;
 use App\Enums\StatusMustahikEnum;
 use App\Enums\StatusRegistrasiEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Muzaki;
 use App\Models\Mustahik;
 use App\Models\Registration;
+use App\Models\User;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,7 +90,36 @@ class VerifikasiRegistrasiController extends Controller
             $data = $current->data;
             $lembaga = $current->kategori === 'lembaga';
 
-            if ($current->tipe === 'muzaki') {
+            if ($current->tipe === 'muzaki_upz') {
+                $muzaki = Muzaki::create([
+                    'nama' => $data['nama_daftar'] ?? ($data['nama'] ?? 'Muzaki UPZ'),
+                    'jenis' => 'individu',
+                    'nik' => $data['nik'] ?? null,
+                    'nip' => $data['nip'] ?? null,
+                    'npwp' => $data['npwp'] ?? null,
+                    'no_hp' => $data['no_hp'] ?? null,
+                    'email' => $data['email'] ?? null,
+                    'alamat' => $data['alamat_rumah'] ?? ($data['alamat'] ?? null),
+                    'alamat_rumah' => $data['alamat_rumah'] ?? ($data['alamat'] ?? null),
+                    'lembaga_instansi' => $data['lembaga_instansi'] ?? null,
+                    'tempat_lahir' => $data['tempat_lahir'] ?? null,
+                    'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
+                    'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
+                    'is_active' => true,
+                ]);
+
+                // Buat akun login User untuk Muzaki UPZ
+                User::create([
+                    'name' => $muzaki->nama,
+                    'email' => $muzaki->email,
+                    'password' => $data['password_hash'] ?? bcrypt(str()->random(12)),
+                    'role' => RoleEnum::MUZAKI_UPZ,
+                    'muzaki_id' => $muzaki->id,
+                    'is_active' => true,
+                ]);
+
+                $current->muzaki_id = $muzaki->id;
+            } elseif ($current->tipe === 'muzaki') {
                 $muzaki = Muzaki::create([
                     'nama' => $data['nama_daftar'],
                     'jenis' => $lembaga ? 'lembaga' : 'individu',
@@ -105,17 +136,39 @@ class VerifikasiRegistrasiController extends Controller
                 ]);
                 $current->muzaki_id = $muzaki->id;
             } else {
-                $mustahik = Mustahik::create([
-                    'nama' => $data['nama_daftar'],
-                    'nik' => $data['nik'] ?? null,
-                    'no_hp' => $data['no_hp'] ?? null,
-                    'email' => $data['email'] ?? null,
-                    'alamat' => $data['alamat'] ?? null,
-                    'kontak' => $data['nama_pimpinan'] ?? null,
-                    'kategori' => $lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value,
-                    'status' => StatusMustahikEnum::AKTIF->value,
-                    'keterangan' => 'Terdaftar via registrasi ' . $current->kode,
-                ]);
+                $nik = $current->nik ?? ($data['nik'] ?? null);
+                $mustahik = $nik
+                    ? Mustahik::withTrashed()->where('nik', $nik)->first()
+                    : null;
+
+                if ($mustahik) {
+                    if ($mustahik->trashed()) {
+                        $mustahik->restore();
+                    }
+
+                    $mustahik->update([
+                        'nama' => $data['nama_daftar'],
+                        'no_hp' => $data['no_hp'] ?? null,
+                        'email' => $data['email'] ?? null,
+                        'alamat' => $data['alamat'] ?? null,
+                        'kontak' => $data['nama_pimpinan'] ?? null,
+                        'kategori' => $lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value,
+                        'status' => StatusMustahikEnum::AKTIF->value,
+                    ]);
+                } else {
+                    $mustahik = Mustahik::create([
+                        'nama' => $data['nama_daftar'],
+                        'nik' => $nik,
+                        'no_hp' => $data['no_hp'] ?? null,
+                        'email' => $data['email'] ?? null,
+                        'alamat' => $data['alamat'] ?? null,
+                        'kontak' => $data['nama_pimpinan'] ?? null,
+                        'kategori' => $lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value,
+                        'status' => StatusMustahikEnum::AKTIF->value,
+                        'keterangan' => 'Terdaftar via registrasi ' . $current->kode,
+                    ]);
+                }
+
                 $current->mustahik_id = $mustahik->id;
             }
 

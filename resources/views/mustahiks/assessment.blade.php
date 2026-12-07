@@ -55,6 +55,7 @@
 
                 <div class="mb-4">
                     <x-input-label :value="__('Program yang Siap (multi-select)')" />
+                    <input type="hidden" name="programs_submitted" value="1">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
                         @forelse ($programs as $program)
                             <label class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm hover:bg-emerald-50">
@@ -83,6 +84,13 @@
                             <x-input-error :messages="$errors->get('dokumen_' . $jenis)" class="mt-2" />
                         </div>
                     @endforeach
+                </div>
+
+                <div class="mb-4">
+                    <x-input-label for="assessment_notes" :value="__('Catatan Assessment')" />
+                    <textarea id="assessment_notes" name="assessment_notes" rows="3"
+                        class="border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm w-full">{{ old('assessment_notes', $mustahik->assessment_notes) }}</textarea>
+                    <x-input-error :messages="$errors->get('assessment_notes')" class="mt-2" />
                 </div>
 
                 <div class="flex items-center gap-2">

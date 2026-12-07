@@ -129,6 +129,7 @@ class KasKeluarController extends Controller
                 ->where('tanggal', '<', $tanggal)
                 ->sum('jumlah')
             - (float) Penyaluran::query()
+                ->where('status', DonationStatusEnum::APPROVED->value)
                 ->where('tanggal', '<', $tanggal)
                 ->sum('jumlah');
 
@@ -138,6 +139,7 @@ class KasKeluarController extends Controller
             ->sum('jumlah');
 
         $totalPenyaluran = (float) Penyaluran::query()
+            ->where('status', DonationStatusEnum::APPROVED->value)
             ->where('tanggal', $tanggal)
             ->sum('jumlah');
 
@@ -199,7 +201,27 @@ class KasKeluarController extends Controller
 
     private function logoDataUri(): string
     {
-        return 'data:image/png;base64,' . base64_encode((string) file_get_contents(public_path('img/garuda.png')));
+        $pngPath = public_path('img/garuda.png');
+        if (is_file($pngPath)) {
+            return 'data:image/png;base64,' . base64_encode((string) file_get_contents($pngPath));
+        }
+
+        $webpPath = public_path('img/garuda.webp');
+        if (is_file($webpPath) && function_exists('imagecreatefromwebp')) {
+            $img = @imagecreatefromwebp($webpPath);
+            if ($img !== false) {
+                ob_start();
+                imagepng($img);
+                $pngData = ob_get_clean();
+                imagedestroy($img);
+
+                if (is_string($pngData) && $pngData !== '') {
+                    return 'data:image/png;base64,' . base64_encode($pngData);
+                }
+            }
+        }
+
+        return '';
     }
 
     private function qrDataUri(string $url): ?string
@@ -244,13 +266,15 @@ class KasKeluarController extends Controller
     }
 
     /**
-     * Saldo kas tersedia: total penerimaan approved dikurangi total penyaluran.
+     * Saldo kas tersedia: total penerimaan approved dikurangi total penyaluran approved.
      */
     private function availableBalance(): float
     {
         return (float) Donasi::query()
                 ->where('status', DonationStatusEnum::APPROVED->value)
                 ->sum('jumlah')
-            - (float) Penyaluran::query()->sum('jumlah');
+            - (float) Penyaluran::query()
+                ->where('status', DonationStatusEnum::APPROVED->value)
+                ->sum('jumlah');
     }
 }

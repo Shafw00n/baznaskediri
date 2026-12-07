@@ -61,16 +61,20 @@
                         'label' => 'Transaksi ZIS',
                         'items' => [
                             ['route' => 'donasis.index', 'label' => 'Kas Masuk', 'desc' => 'Penerimaan zakat & infak', 'icon' => 'in'],
+                            ['route' => 'admin.kas-masuk-batch.index', 'label' => 'Batch Kas Masuk', 'desc' => 'Verifikasi input massal UPZ', 'icon' => 'verify'],
+                            ['route' => 'admin.wa-kontrol', 'label' => 'Kontrol WA', 'desc' => 'Ucapan terima kasih donatur', 'icon' => 'wa'],
                             ['route' => 'penyalurans.index', 'label' => 'Kas Keluar', 'desc' => 'Penyaluran ke mustahik', 'icon' => 'out'],
                         ],
                     ],
                     [
                         'label' => 'Master & Lainnya',
-                        'items' => [
-                            ['route' => 'programs.index', 'label' => 'Program', 'desc' => 'Master program bantuan', 'icon' => 'program'],
+                        'items' => array_values(array_filter([
+                            Auth::user()->hasPermission(\App\Enums\PermissionEnum::VIEW_PROGRAMS)
+                                ? ['route' => 'programs.index', 'label' => 'Program', 'desc' => 'Master program & media', 'icon' => 'program']
+                                : null,
                             ['route' => 'landing-cms.index', 'label' => 'Landing Page CMS', 'desc' => 'Kelola konten halaman publik', 'icon' => 'landing'],
                             ['route' => 'profile.edit', 'label' => 'Profil Saya', 'desc' => 'Akun & pengaturan', 'icon' => 'profile'],
-                        ],
+                        ])),
                     ],
                 ];
             @endphp
@@ -142,6 +146,11 @@
                             @case('landing')
                             <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+                            </svg>
+                            @break
+                            @case('wa')
+                            <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
                             </svg>
                             @break
                             @endswitch

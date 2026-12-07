@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\JenisDanaEnum;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDonasiRequest extends FormRequest
 {
@@ -25,7 +27,7 @@ class UpdateDonasiRequest extends FormRequest
         return [
             'muzaki_id' => 'required|exists:muzakis,id',
             'jumlah' => 'required|numeric|gt:0',
-            'jenis_dana' => 'required|in:zakat,infaq,sedekah',
+            'jenis_dana' => ['required', Rule::enum(JenisDanaEnum::class)],
             'tanggal' => 'required|date',
             'metode' => 'nullable|string|max:255',
             'bukti_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',

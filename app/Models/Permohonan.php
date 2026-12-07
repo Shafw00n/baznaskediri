@@ -9,15 +9,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Permohonan extends Model
 {
-protected $fillable = [
+    protected $fillable = [
         'reference_number',
         'mustahik_id',
         'nik',
         'nama',
         'alamat',
+        'kecamatan',
+        'kelurahan',
+        'rt',
+        'rw',
+        'kode_pos',
+        'jenis_kelamin',
         'no_hp',
         'email',
         'program_id',
+        'nominal_pengajuan',
+        'nominal_disetujui',
         'keterangan',
         'status',
         'rejection_reason',
@@ -26,6 +34,8 @@ protected $fillable = [
     ];
 
     protected $casts = [
+        'nominal_pengajuan' => 'decimal:2',
+        'nominal_disetujui' => 'decimal:2',
         'status' => StatusPermohonanEnum::class,
         'verified_at' => 'datetime',
     ];

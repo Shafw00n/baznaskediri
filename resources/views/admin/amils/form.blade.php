@@ -73,15 +73,29 @@
                 </div>
 
                 <div>
-                    <x-input-label :value="__('Permission Tambahan')" />
-                    <p class="mt-1 text-xs text-gray-500">Izin tambahan di luar default staff. Admin otomatis punya semua akses.</p>
+                    <x-input-label :value="__('Permission Tambahan (RBAC)')" />
+                    <p class="mt-1 text-xs text-gray-500">
+                        Izin tambahan di luar default staff. Izin kelola Program &amp; Media (Foto/Video) hanya dapat diberikan oleh Superadmin.
+                    </p>
+                    @php
+                        $superadminOnlyPerms = \App\Enums\PermissionEnum::superadminManagedValues();
+                        $isSuperAdmin = auth()->user()?->isSuperAdmin() ?? false;
+                    @endphp
                     <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                         @foreach ($permissions as $value => $label)
-                            <label class="flex items-center gap-2">
+                            @php
+                                $isProtected = in_array($value, $superadminOnlyPerms, true);
+                                $disabled = $isProtected && ! $isSuperAdmin;
+                            @endphp
+                            <label class="flex items-center gap-2 {{ $disabled ? 'opacity-60 cursor-not-allowed' : '' }}">
                                 <input type="checkbox" name="permissions[]" value="{{ $value }}"
                                     class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                                    @checked(in_array($value, old('permissions', $user->permissions ?? []), true))>
+                                    @checked(in_array($value, old('permissions', $user->permissions ?? []), true))
+                                    @disabled($disabled)>
                                 <span class="text-sm text-gray-700">{{ $label }}</span>
+                                @if ($isProtected)
+                                    <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-800">RBAC Superadmin</span>
+                                @endif
                             </label>
                         @endforeach
                     </div>

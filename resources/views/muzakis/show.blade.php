@@ -12,12 +12,34 @@
                         <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->nama }}</td>
                     </tr>
                     <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">NPWZ</td>
+                        <td class="px-6 py-4 text-sm font-mono text-emerald-700 font-bold">{{ $muzaki->npwz ?? '-' }}</td>
+                    </tr>
+                    @if ($muzaki->lembaga_instansi)
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Lembaga / Instansi UPZ</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->lembaga_instansi }}</td>
+                    </tr>
+                    @endif
+                    @if ($muzaki->nip)
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">NIP</td>
+                        <td class="px-6 py-4 text-sm font-mono text-gray-900">{{ $muzaki->nip }}</td>
+                    </tr>
+                    @endif
+                    @if ($muzaki->nik)
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">NIK</td>
+                        <td class="px-6 py-4 text-sm font-mono text-gray-900">{{ $muzaki->nik }}</td>
+                    </tr>
+                    @endif
+                    <tr>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Alamat</td>
-                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->alamat }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->alamat_rumah ?? ($muzaki->alamat ?? '-') }}</td>
                     </tr>
                     <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Kontak</td>
-                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->kontak }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">No. HP / Kontak</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->no_hp ?? ($muzaki->kontak ?? '-') }}</td>
                     </tr>
                     <tr>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Jenis</td>

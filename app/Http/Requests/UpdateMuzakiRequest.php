@@ -27,6 +27,8 @@ class UpdateMuzakiRequest extends FormRequest
             'alamat' => 'nullable|string',
             'kontak' => 'nullable|string|max:255',
             'jenis' => 'required|in:individu,lembaga',
+            'nip' => 'nullable|string|max:30',
+            'lembaga_instansi' => 'nullable|string|max:255',
         ];
     }
 }

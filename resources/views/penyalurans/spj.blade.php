@@ -25,7 +25,7 @@
 </head>
 <body>
     <div class="header">
-        <div class="logo"><img src="{{ $logo }}" width="70"></div>
+        <div class="logo">@if ($logo)<img src="{{ $logo }}" width="70">@endif</div>
         <div class="qr">@if ($qr)<img src="{{ $qr }}" width="70">@endif</div>
         <div class="kop">
             <h1>BADAN AMIL ZAKAT NASIONAL</h1>

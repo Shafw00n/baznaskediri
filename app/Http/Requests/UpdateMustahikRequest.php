@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMustahikRequest extends FormRequest
 {
@@ -24,10 +25,25 @@ class UpdateMustahikRequest extends FormRequest
     {
         return [
             'nama' => 'required|string|max:255',
-            'alamat' => 'nullable|string',
+            'alamat' => 'nullable|string|max:1000',
+            'kecamatan' => 'nullable|string|max:50',
+            'kelurahan' => 'nullable|string|max:50',
+            'rt' => 'nullable|string|max:10',
+            'rw' => 'nullable|string|max:10',
+            'kode_pos' => 'nullable|string|max:10',
+            'jenis_kelamin' => 'nullable|in:L,P,LAKI-LAKI,PEREMPUAN',
+            'tempat_lahir' => 'nullable|string|max:100',
+            'tanggal_lahir' => 'nullable|date',
+            'pekerjaan' => 'nullable|string|max:100',
+            'penanggung_jawab' => 'nullable|string|max:255',
             'kontak' => 'nullable|string|max:255',
+            'nik' => ['nullable', 'digits:16', Rule::unique('mustahiks', 'nik')->ignore($this->route('mustahik'))],
+            'no_hp' => ['nullable', 'regex:/^(08)\d{8,11}$/'],
+            'email' => 'nullable|email|max:255',
             'kategori' => 'required|in:fakir,miskin,lainnya',
             'status' => 'required|in:aktif,nonaktif',
+            'desil' => 'nullable|integer|between:1,10',
+            'keterangan' => 'nullable|string|max:1000',
         ];
     }
 }

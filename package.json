@@ -4,7 +4,11 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "tunnel": "concurrently -k -n laravel,ngrok,worker \"D:\\laragon\\bin\\php\\php-8.5.6-Win32-vs17-x64\\php.exe artisan serve --host=127.0.0.1 --port=8000\" \"D:\\laragon\\bin\\ngrok\\ngrok.exe http 8000 --log=stdout\" \"D:\\laragon\\bin\\php\\php-8.5.6-Win32-vs17-x64\\php.exe artisan queue:work --tries=3 --timeout=90 --sleep=2\"",
+        "demo": "node -e \"require('fs').rmSync('public/hot',{force:true})\" && npm run build && npm run tunnel",
+        "tunnel:cf": "concurrently -k -n laravel,cloudflared,worker \"D:\\laragon\\bin\\php\\php-8.5.6-Win32-vs17-x64\\php.exe artisan serve --host=127.0.0.1 --port=8000\" \"\\\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\\\" tunnel --url http://127.0.0.1:8000\" \"D:\\laragon\\bin\\php\\php-8.5.6-Win32-vs17-x64\\php.exe artisan queue:work --tries=3 --timeout=90 --sleep=2\"",
+        "demo:cf": "node -e \"require('fs').rmSync('public/hot',{force:true})\" && npm run build && npm run tunnel:cf"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",

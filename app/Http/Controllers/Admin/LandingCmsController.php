@@ -20,18 +20,29 @@ class LandingCmsController extends Controller
     {
         $data = $request->except(['_token', '_method']);
 
-        // Hapus nilai kosong dari field teks yang hanya placeholder (biar tak menimpa saat upload)
-        $data = array_filter($data, fn ($v) => $v !== '' && $v !== null);
+        // File mentah (image_*) tidak ikut disimpan sebagai nilai teks
+        foreach (array_keys($data) as $key) {
+            if (str_starts_with($key, 'image_')) {
+                unset($data[$key]);
+            }
+        }
+
+        // Field gambar yang dikosongkan tidak menimpa gambar lama
+        $imageKeys = LandingPageSetting::where('type', 'image')->pluck('key')->all();
+        $data = array_filter(
+            $data,
+            fn ($value, $key) => ! ($value === '' && in_array($key, $imageKeys, true)),
+            ARRAY_FILTER_USE_BOTH
+        );
 
         // Upload gambar: input name image_{key} → simpan ke storage/public/cms, value = storage/...
         foreach ($request->allFiles() as $input => $file) {
             if (str_starts_with($input, 'image_')) {
-                $key = substr($input, 6);
-                $validated = $request->validate([
+                $request->validate([
                     $input => 'image|mimes:jpg,jpeg,png,webp|max:4096',
                 ]);
-                $path = $file->store('cms', 'public');
-                $data[$key] = 'storage/' . $path;
+                $key = substr($input, 6);
+                $data[$key] = 'storage/' . $file->store('cms', 'public');
             }
         }
 

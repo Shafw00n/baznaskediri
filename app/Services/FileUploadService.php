@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 
 class FileUploadService
 {
@@ -26,15 +25,6 @@ class FileUploadService
     public function storeAssessmentFile(UploadedFile $file): string
     {
         return Storage::disk('private')->putFile('assessment', $file);
-    }
-
-    public function getSecureUrl(string $path, int $expirationMinutes = 60): string
-    {
-        return URL::temporarySignedRoute(
-            'file.download',
-            now()->addMinutes($expirationMinutes),
-            ['path' => $path]
-        );
     }
 
     public function delete(string $path): bool

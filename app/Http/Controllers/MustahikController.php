@@ -11,6 +11,7 @@ use App\Http\Requests\StoreMustahikRequest;
 use App\Http\Requests\UpdateMustahikRequest;
 use App\Services\CsvImportService;
 use App\Services\FileUploadService;
+use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -27,18 +28,45 @@ class MustahikController extends Controller
 
         $query = Mustahik::query();
         
-        if ($request->has('search')) {
-            $query->where('nama', 'like', '%' . $request->search . '%')
-                  ->orWhere('alamat', 'like', '%' . $request->search . '%')
-                  ->orWhere('kontak', 'like', '%' . $request->search . '%');
+        $activeTab = $request->get('tab', 'semua');
+        // Filter by tab if specified
+        if (in_array($activeTab, ['fakir', 'miskin', 'lainnya'], true)) {
+            $query->where('kategori', $activeTab);
+        } else {
+            $activeTab = 'semua';
+        }
+
+        $kecamatan = $request->get('kecamatan');
+        if (! empty($kecamatan)) {
+            $query->where('kecamatan', $kecamatan);
+        }
+
+        $kelurahan = $request->get('kelurahan');
+        if (! empty($kelurahan)) {
+            $query->where('kelurahan', $kelurahan);
+        }
+
+        $keyword = $request->get('keyword') ?? $request->get('search');
+        if (!empty($keyword)) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama', 'like', "%{$keyword}%")
+                  ->orWhere('nrm', 'like', "%{$keyword}%")
+                  ->orWhere('nik', 'like', "%{$keyword}%")
+                  ->orWhere('alamat', 'like', "%{$keyword}%")
+                  ->orWhere('kelurahan', 'like', "%{$keyword}%")
+                  ->orWhere('kecamatan', 'like', "%{$keyword}%");
+            });
         }
         
-        $sort = in_array($request->get('sort'), ['nama', 'kategori', 'status', 'created_at'], true) ? $request->get('sort') : 'created_at';
+        $sort = in_array($request->get('sort'), ['nama', 'kategori', 'status', 'created_at', 'nrm', 'kelurahan'], true) ? $request->get('sort') : 'created_at';
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
-        $mustahiks = $query->orderBy($sort, $direction)->paginate(10);
+        $mustahiks = $query->orderBy($sort, $direction)->paginate(15)->withQueryString();
 
-        return view('mustahiks.index', compact('mustahiks', 'sort', 'direction'));
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+
+        return view('mustahiks.index', compact('mustahiks', 'sort', 'direction', 'activeTab', 'keyword', 'kecamatan', 'kelurahan', 'kecamatanList', 'wilayahData'));
     }
 
     /**
@@ -48,7 +76,10 @@ class MustahikController extends Controller
     {
         $this->authorize('create', Mustahik::class);
 
-        return view('mustahiks.create');
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+
+        return view('mustahiks.create', compact('kecamatanList', 'wilayahData'));
     }
 
     /**
@@ -81,7 +112,10 @@ class MustahikController extends Controller
     {
         $this->authorize('update', $mustahik);
 
-        return view('mustahiks.edit', compact('mustahik'));
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+
+        return view('mustahiks.edit', compact('mustahik', 'kecamatanList', 'wilayahData'));
     }
 
     /**
@@ -125,6 +159,7 @@ class MustahikController extends Controller
             'dokumen_sktm' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             'dokumen_ktp' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             'dokumen_kk' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'assessment_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $files = $mustahik->bukti_assessment ?? [];
@@ -144,9 +179,13 @@ class MustahikController extends Controller
             'desil' => $validated['desil'],
             'bukti_assessment' => $files,
             'assessed_at' => now(),
+            'assessed_by' => $request->user()->id,
+            'assessment_notes' => $validated['assessment_notes'] ?? null,
         ]);
 
-        $mustahik->programs()->sync($validated['program_ids'] ?? []);
+        if ($request->boolean('programs_submitted')) {
+            $mustahik->programs()->sync($validated['program_ids'] ?? []);
+        }
 
         return redirect()->route('mustahiks.show', $mustahik)
                          ->with('success', 'Assessment mustahik berhasil disimpan.');
@@ -158,8 +197,31 @@ class MustahikController extends Controller
 
         $query = Mustahik::query();
 
-        if ($request->has('search')) {
-            $query->where('nama', 'like', '%' . $request->search . '%');
+        $tab = $request->get('tab', 'semua');
+        if (in_array($tab, ['fakir', 'miskin', 'lainnya'], true)) {
+            $query->where('kategori', $tab);
+        }
+
+        $kecamatan = $request->get('kecamatan');
+        if (! empty($kecamatan)) {
+            $query->where('kecamatan', $kecamatan);
+        }
+
+        $kelurahan = $request->get('kelurahan');
+        if (! empty($kelurahan)) {
+            $query->where('kelurahan', $kelurahan);
+        }
+
+        $keyword = $request->get('keyword') ?? $request->get('search');
+        if (! empty($keyword)) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama', 'like', "%{$keyword}%")
+                    ->orWhere('nrm', 'like', "%{$keyword}%")
+                    ->orWhere('nik', 'like', "%{$keyword}%")
+                    ->orWhere('alamat', 'like', "%{$keyword}%")
+                    ->orWhere('kelurahan', 'like', "%{$keyword}%")
+                    ->orWhere('kecamatan', 'like', "%{$keyword}%");
+            });
         }
 
         $filename = 'mustahiks-' . now()->format('Ymd-His') . '.csv';
@@ -167,15 +229,75 @@ class MustahikController extends Controller
         return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['ID', 'Nama', 'NIK', 'Kategori', 'Desil', 'Status', 'No. HP', 'Alamat']);
+            fputcsv($handle, [
+                'ID', 'NRM', 'Nama', 'NIK', 'Jenis Kelamin', 'Kecamatan', 'Kelurahan',
+                'RT', 'RW', 'Kode Pos', 'Alamat', 'Kategori', 'Desil', 'Status',
+                'No. HP', 'Pekerjaan', 'Penanggung Jawab',
+            ]);
             foreach ($query->get() as $m) {
                 fputcsv($handle, [
-                    $m->id, $m->nama, $m->nik, $m->kategori?->value, $m->desil,
-                    $m->status?->value, $m->no_hp, $m->alamat,
+                    $m->id, $m->nrm, $m->nama, $m->nik, $m->jenis_kelamin,
+                    $m->kecamatan, $m->kelurahan, $m->rt, $m->rw, $m->kode_pos,
+                    $m->alamat, $m->kategori?->value, $m->desil,
+                    $m->status?->value, $m->no_hp, $m->pekerjaan, $m->penanggung_jawab,
                 ]);
             }
             fclose($handle);
         }, $filename);
+    }
+
+    /**
+     * AJAX/JSON endpoint untuk filter mustahik aktif berdasarkan kelurahan / kecamatan.
+     */
+    public function byKelurahan(Request $request)
+    {
+        $this->authorize('viewAny', Mustahik::class);
+
+        $query = Mustahik::query()->where('status', StatusMustahikEnum::AKTIF->value);
+
+        if ($request->filled('kecamatan')) {
+            $query->where('kecamatan', $request->kecamatan);
+        }
+
+        if ($request->filled('kelurahan')) {
+            $query->where('kelurahan', $request->kelurahan);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                  ->orWhere('nrm', 'like', "%{$search}%")
+                  ->orWhere('nik', 'like', "%{$search}%");
+            });
+        }
+
+        $mustahiks = $query->orderBy('nama', 'asc')->get([
+            'id', 'nama', 'nrm', 'nik', 'alamat', 'kecamatan', 'kelurahan',
+            'rt', 'rw', 'kode_pos', 'kategori', 'status', 'desil', 'no_hp',
+        ]);
+
+        return response()->json([
+            'total' => $mustahiks->count(),
+            'mustahiks' => $mustahiks->map(function ($m) {
+                return [
+                    'id' => $m->id,
+                    'nama' => $m->nama,
+                    'nrm' => $m->nrm,
+                    'nik' => $m->nik,
+                    'alamat' => $m->alamat,
+                    'kecamatan' => $m->kecamatan,
+                    'kelurahan' => $m->kelurahan,
+                    'rt' => $m->rt,
+                    'rw' => $m->rw,
+                    'alamat_lengkap' => $m->alamat_lengkap,
+                    'kategori' => $m->kategori?->value,
+                    'kategori_label' => $m->kategori?->label(),
+                    'desil' => $m->desil,
+                    'status' => $m->status?->value,
+                ];
+            }),
+        ]);
     }
 
     /**

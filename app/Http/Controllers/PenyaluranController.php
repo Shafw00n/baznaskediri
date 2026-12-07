@@ -6,8 +6,10 @@ use App\Models\Penyaluran;
 use App\Models\Mustahik;
 use App\Models\Program;
 use App\Enums\PermissionEnum;
+use App\Enums\StatusMustahikEnum;
 use App\Http\Requests\StorePenyaluranRequest;
 use App\Http\Requests\UpdatePenyaluranRequest;
+use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -45,9 +47,17 @@ class PenyaluranController extends Controller
     {
         $this->authorize('create', Penyaluran::class);
 
-        $mustahiks = Mustahik::all();
-        $programs = Program::all();
-        return view('penyalurans.create', compact('mustahiks', 'programs'));
+        $mustahiks = Mustahik::where('status', StatusMustahikEnum::AKTIF->value)
+            ->orderBy('nama')
+            ->get();
+        $programs = Program::where('status', StatusMustahikEnum::AKTIF->value)->get();
+        if ($programs->isEmpty()) {
+            $programs = Program::all();
+        }
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+
+        return view('penyalurans.create', compact('mustahiks', 'programs', 'kecamatanList', 'wilayahData'));
     }
 
     public function store(StorePenyaluranRequest $request)
@@ -55,6 +65,10 @@ class PenyaluranController extends Controller
         $this->authorize('create', Penyaluran::class);
 
         $data = $request->validated();
+
+        if (empty($data['program_id']) && ! empty($data['kategori_program'])) {
+            $data['program_id'] = Program::where('nama', $data['kategori_program'])->value('id');
+        }
 
         if ($request->hasFile('bukti_file')) {
             $data['bukti_file'] = Storage::disk('private')->putFile('bukti_penyaluran', $request->file('bukti_file'));
@@ -78,7 +92,11 @@ class PenyaluranController extends Controller
         $this->authorize('update', $penyaluran);
 
         $mustahiks = Mustahik::all();
-        return view('penyalurans.edit', compact('penyaluran', 'mustahiks'));
+        $programs = Program::all();
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+
+        return view('penyalurans.edit', compact('penyaluran', 'mustahiks', 'programs', 'kecamatanList', 'wilayahData'));
     }
 
     public function update(UpdatePenyaluranRequest $request, Penyaluran $penyaluran)
@@ -86,6 +104,10 @@ class PenyaluranController extends Controller
         $this->authorize('update', $penyaluran);
 
         $data = $request->validated();
+
+        if (empty($data['program_id']) && ! empty($data['kategori_program'])) {
+            $data['program_id'] = Program::where('nama', $data['kategori_program'])->value('id');
+        }
 
         if ($request->hasFile('bukti_file')) {
             if ($penyaluran->bukti_file) {

@@ -76,6 +76,11 @@ class AmilController extends Controller
             'permissions.*' => 'in:' . implode(',', array_map(fn ($case) => $case->value, PermissionEnum::cases())),
         ]);
 
+        $permissions = $validated['permissions'] ?? [];
+        if (! $request->user()->isSuperAdmin()) {
+            $permissions = array_values(array_diff($permissions, PermissionEnum::superadminManagedValues()));
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -84,7 +89,7 @@ class AmilController extends Controller
             'amil_tipe' => AmilTipeEnum::tryFrom($validated['amil_tipe']),
             'is_active' => $validated['is_active'] ?? true,
             'email_verified_at' => now(),
-            'permissions' => $validated['permissions'] ?? [],
+            'permissions' => $permissions,
         ]);
 
         $this->auditService->log('amil_created', $user);
@@ -125,12 +130,23 @@ class AmilController extends Controller
             'permissions.*' => 'in:' . implode(',', array_map(fn ($case) => $case->value, PermissionEnum::cases())),
         ]);
 
+        $permissions = $validated['permissions'] ?? [];
+        $protected = PermissionEnum::superadminManagedValues();
+
+        if (! $request->user()->isSuperAdmin()) {
+            $existingProtected = array_values(array_intersect($user->permissions ?? [], $protected));
+            $permissions = array_values(array_unique(array_merge(
+                array_diff($permissions, $protected),
+                $existingProtected
+            )));
+        }
+
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'amil_tipe' => AmilTipeEnum::tryFrom($validated['amil_tipe']),
             'is_active' => $validated['is_active'] ?? false,
-            'permissions' => $validated['permissions'] ?? [],
+            'permissions' => $permissions,
         ];
 
         if (! empty($validated['password'])) {

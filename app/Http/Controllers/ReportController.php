@@ -19,18 +19,16 @@ class ReportController extends Controller
         $sampai = $request->date('sampai') ?? now();
         $jenisDana = $request->get('jenis_dana');
         $kategoriProgram = $request->get('kategori_program');
-        $status = $request->get('status');
+        $status = DonationStatusEnum::tryFrom((string) $request->get('status'))?->value;
+        $effectiveStatus = $status ?? DonationStatusEnum::APPROVED->value;
 
         $donasiQuery = Donasi::whereBetween('tanggal', [$dari, $sampai])
             ->when($jenisDana, fn ($q) => $q->where('jenis_dana', $jenisDana))
-            ->when(
-                $status,
-                fn ($q) => $q->where('status', $status),
-                fn ($q) => $q->where('status', DonationStatusEnum::APPROVED->value)
-            );
+            ->where('status', $effectiveStatus);
 
         $penyaluranQuery = Penyaluran::whereBetween('tanggal', [$dari, $sampai])
-            ->when($kategoriProgram, fn ($q) => $q->where('kategori_program', $kategoriProgram));
+            ->when($kategoriProgram, fn ($q) => $q->where('kategori_program', $kategoriProgram))
+            ->where('status', $effectiveStatus);
 
         $totalMasuk = (float) (clone $donasiQuery)->sum('jumlah');
         $totalKeluar = (float) (clone $penyaluranQuery)->sum('jumlah');
@@ -75,6 +73,7 @@ class ReportController extends Controller
         $performaProgram = Penyaluran::with('program')
             ->whereBetween('tanggal', [$dari, $sampai])
             ->when($kategoriProgram, fn ($q) => $q->where('kategori_program', $kategoriProgram))
+            ->where('status', $effectiveStatus)
             ->selectRaw('program_id, COUNT(*) as jumlah_transaksi, SUM(jumlah) as total')
             ->groupBy('program_id')
             ->orderByDesc('total')
@@ -98,16 +97,18 @@ class ReportController extends Controller
         $sampai = $request->date('sampai') ?? now();
         $jenisDana = $request->get('jenis_dana');
         $kategoriProgram = $request->get('kategori_program');
-        $status = $request->get('status');
+        $effectiveStatus = DonationStatusEnum::tryFrom((string) $request->get('status'))?->value
+            ?? DonationStatusEnum::APPROVED->value;
 
         $masuk = Donasi::with('muzaki')->whereBetween('tanggal', [$dari, $sampai])
             ->when($jenisDana, fn ($q) => $q->where('jenis_dana', $jenisDana))
-            ->when($status, fn ($q) => $q->where('status', $status))
+            ->where('status', $effectiveStatus)
             ->orderBy('tanggal')
             ->get();
 
         $keluar = Penyaluran::with('mustahik', 'program')->whereBetween('tanggal', [$dari, $sampai])
             ->when($kategoriProgram, fn ($q) => $q->where('kategori_program', $kategoriProgram))
+            ->where('status', $effectiveStatus)
             ->orderBy('tanggal')
             ->get();
 
@@ -129,12 +130,12 @@ class ReportController extends Controller
 
             fputcsv($handle, []);
             fputcsv($handle, ['REKAP KAS KELUAR']);
-            fputcsv($handle, ['Tanggal', 'Mustahik', 'Program', 'Kategori Program', 'Jenis Bantuan', 'Nominal']);
+            fputcsv($handle, ['Tanggal', 'Mustahik', 'Program', 'Kategori Program', 'Jenis Bantuan', 'Nominal', 'Status']);
             foreach ($keluar as $p) {
                 fputcsv($handle, [
                     $p->tanggal?->format('Y-m-d'), $p->mustahik?->nama,
                     $p->program?->nama, $p->kategori_program, $p->jenis_bantuan,
-                    (float) $p->jumlah,
+                    (float) $p->jumlah, $p->status?->value,
                 ]);
             }
 

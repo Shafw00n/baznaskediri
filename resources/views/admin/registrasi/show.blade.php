@@ -25,23 +25,34 @@
                             'nama' => 'Nama',
                             'nama_lembaga' => 'Nama Lembaga',
                             'nik' => 'NIK',
+                            'nip' => 'NIP',
                             'npwp' => 'NPWP',
                             'nomor_akta' => 'Nomor Akta',
                             'nama_pimpinan' => 'Pimpinan / Penanggung Jawab',
+                            'lembaga_instansi' => 'Lembaga / Instansi (UPZ)',
                             'tempat_lahir' => 'Tempat Lahir',
                             'tanggal_lahir' => 'Tanggal Lahir',
                             'jenis_kelamin' => 'Jenis Kelamin',
                             'alamat' => 'Alamat',
+                            'alamat_rumah' => 'Alamat Rumah',
                             'no_hp' => 'No. HP',
                             'email' => 'Email',
                         ];
                     @endphp
                     <div>
                         <dt class="text-gray-400 uppercase tracking-wide text-[11px] font-semibold">Jenis</dt>
-                        <dd class="mt-0.5 text-gray-900 font-medium">{{ $registration->tipe === 'muzaki' ? 'Muzaki' : 'Mustahik' }} — {{ ucfirst($registration->kategori) }}</dd>
+                        <dd class="mt-0.5 text-gray-900 font-medium">
+                            @if ($registration->tipe === 'muzaki_upz')
+                                Muzaki UPZ (Terdaftar)
+                            @elseif ($registration->tipe === 'muzaki')
+                                Muzaki — {{ ucfirst($registration->kategori) }}
+                            @else
+                                Mustahik — {{ ucfirst($registration->kategori) }}
+                            @endif
+                        </dd>
                     </div>
                     @foreach ($registration->data as $key => $value)
-                        @if ($key === 'nama_daftar' || $value === null || $value === '')
+                        @if ($key === 'nama_daftar' || $key === 'password_hash' || $value === null || $value === '')
                             @continue
                         @endif
                         <div>

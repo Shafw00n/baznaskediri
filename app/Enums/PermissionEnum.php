@@ -28,6 +28,11 @@ enum PermissionEnum: string
     case VIEW_LAPORAN = 'view_laporan';
     case EXPORT_DATA = 'export_data';
 
+    case VIEW_PROGRAMS = 'view_programs';
+    case CREATE_PROGRAM = 'create_program';
+    case UPDATE_PROGRAM = 'update_program';
+    case DELETE_PROGRAM = 'delete_program';
+
     public function label(): string
     {
         return match ($this) {
@@ -50,7 +55,25 @@ enum PermissionEnum: string
             self::DELETE_PENYALURAN => 'Menghapus Penyaluran',
             self::VIEW_LAPORAN => 'Melihat Laporan',
             self::EXPORT_DATA => 'Ekspor Data',
+            self::VIEW_PROGRAMS => 'Melihat Program Bantuan',
+            self::CREATE_PROGRAM => 'Menambah Program & Media (Foto/Video)',
+            self::UPDATE_PROGRAM => 'Mengubah Program & Media (Foto/Video)',
+            self::DELETE_PROGRAM => 'Menghapus Program Bantuan',
         };
+    }
+
+    /**
+     * Permission khusus pengelolaan Program & Media yang hak pemberiannya hanya milik Superadmin.
+     *
+     * @return array<int, string>
+     */
+    public static function superadminManagedValues(): array
+    {
+        return [
+            self::CREATE_PROGRAM->value,
+            self::UPDATE_PROGRAM->value,
+            self::DELETE_PROGRAM->value,
+        ];
     }
 
     /**

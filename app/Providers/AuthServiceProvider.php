@@ -6,10 +6,12 @@ use App\Models\Donasi;
 use App\Models\Mustahik;
 use App\Models\Muzaki;
 use App\Models\Penyaluran;
+use App\Models\Program;
 use App\Policies\DonasiPolicy;
 use App\Policies\MustahikPolicy;
 use App\Policies\MuzakiPolicy;
 use App\Policies\PenyaluranPolicy;
+use App\Policies\ProgramPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -25,6 +27,7 @@ class AuthServiceProvider extends ServiceProvider
         Mustahik::class => MustahikPolicy::class,
         Donasi::class => DonasiPolicy::class,
         Penyaluran::class => PenyaluranPolicy::class,
+        Program::class => ProgramPolicy::class,
     ];
 
     /**
@@ -36,5 +39,6 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(Mustahik::class, MustahikPolicy::class);
         Gate::policy(Donasi::class, DonasiPolicy::class);
         Gate::policy(Penyaluran::class, PenyaluranPolicy::class);
+        Gate::policy(Program::class, ProgramPolicy::class);
     }
 }

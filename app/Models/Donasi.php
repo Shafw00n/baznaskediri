@@ -22,9 +22,11 @@ class Donasi extends Model
     protected $fillable = [
         'muzaki_id',
         'created_by',
+        'batch_id',
         'jumlah',
         'jenis_dana',
         'tanggal',
+        'periode',
         'metode',
         'bukti_file',
         'status',
@@ -32,6 +34,9 @@ class Donasi extends Model
         'verified_at',
         'rejection_reason',
         'catatan',
+        'wa_status',
+        'wa_sent_at',
+        'wa_error',
     ];
 
     protected $casts = [
@@ -41,11 +46,17 @@ class Donasi extends Model
         'metode' => 'App\Enums\MetodePembayaranEnum',
         'status' => DonationStatusEnum::class,
         'verified_at' => 'datetime',
+        'wa_sent_at' => 'datetime',
     ];
 
     public function muzaki(): BelongsTo
     {
         return $this->belongsTo(Muzaki::class);
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(DonasiBatch::class, 'batch_id');
     }
 
     public function verifier(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\DonationStatusEnum;
+use App\Enums\JenisDanaEnum;
 use App\Models\Donasi;
 use App\Models\Mustahik;
 use App\Models\Muzaki;
@@ -10,16 +11,17 @@ use App\Models\Penyaluran;
 use App\Models\Permohonan;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        if (auth()->user()?->isMuzakiUpz()) {
+            return redirect()->route('muzaki-upz.dashboard');
+        }
         $dashboard = [
             'totals' => $this->totals(),
             'muzakkiData' => $this->muzakkiData(),
-            'mustahikData' => $this->mustahikData(),
             'transactions' => $this->transactions(),
             'asnafDistribution' => $this->asnafDistribution(),
             'reportRows' => $this->reportRows(),
@@ -47,6 +49,17 @@ class DashboardController extends Controller
             ->groupBy('jenis_dana')
             ->pluck('total', 'jenis_dana');
 
+        $totalZakat = (float) ($donasiByJenis['zakat'] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::ZAKAT_MAAL->value] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::ZAKAT_FITRAH->value] ?? 0);
+
+        $totalInfakSedekah = (float) ($donasiByJenis['infaq'] ?? 0)
+            + (float) ($donasiByJenis['sedekah'] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::IST->value] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::ISTT->value] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::DSKL->value] ?? 0)
+            + (float) ($donasiByJenis[JenisDanaEnum::FIDYAH->value] ?? 0);
+
         return [
             'totalDonasi' => $totalDonasi,
             'totalPenyaluran' => $totalPenyaluran,
@@ -58,9 +71,9 @@ class DashboardController extends Controller
             'pendingPenyaluran' => Penyaluran::where('status', DonationStatusEnum::PENDING->value)->count(),
             'totalConverted' => Permohonan::whereNotNull('mustahik_id')->count(),
             'donasiByJenis' => [
-                'Zakat' => (float) ($donasiByJenis['zakat'] ?? 0),
-                'Infaq' => (float) ($donasiByJenis['infaq'] ?? 0),
-                'Sedekah' => (float) ($donasiByJenis['sedekah'] ?? 0),
+                'Zakat' => $totalZakat,
+                'Infaq' => $totalInfakSedekah,
+                'Sedekah' => 0,
             ],
         ];
     }
@@ -85,42 +98,6 @@ class DashboardController extends Controller
                 'email' => $m->email,
                 'totalZakat' => (float) ($totals[$m->id] ?? 0),
             ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function mustahikData(): array
-    {
-        $permohonansByMustahik = Permohonan::whereNotNull('mustahik_id')->get()->keyBy('mustahik_id');
-
-        $totals = Penyaluran::selectRaw('mustahik_id, SUM(jumlah) as total')
-            ->groupBy('mustahik_id')
-            ->pluck('total', 'mustahik_id');
-
-        return Mustahik::all()
-            ->map(function (Mustahik $m) use ($permohonansByMustahik, $totals) {
-                $status = $permohonansByMustahik[$m->id]?->status?->value;
-                $statusPersetujuan = match ($status) {
-                    'approved', 'processed' => 'Disetujui',
-                    'rejected' => 'Ditolak',
-                    default => ((float) ($totals[$m->id] ?? 0)) > 0 ? 'Disetujui' : 'Pending',
-                };
-
-                return [
-                    'id' => $m->id,
-                    'nama' => $m->nama,
-                    'nik' => $m->nik,
-                    'telepon' => $m->no_hp ?: $m->kontak,
-                    'alamat' => $m->alamat,
-                    'kategori' => $m->kategori?->label() ?? 'Lainnya',
-                    'statusPersetujuan' => $statusPersetujuan,
-                    'bantuanDiterima' => (float) ($totals[$m->id] ?? 0),
-                    'keterangan' => $m->keterangan,
-                ];
-            })
             ->values()
             ->all();
     }
@@ -249,40 +226,5 @@ class DashboardController extends Controller
         })->values()->toArray();
 
         return compact('labels', 'penerimaan', 'penyaluran');
-    }
-
-    /**
-     * Struktur chart: labels (7 hari) + total per jenis dana.
-     *
-     * @return array{labels: array<int, string>, total: array<int, float>, by_jenis: array<string, array<int, float>>}
-     */
-    private function grafikDonasiTujuhHari(): array
-    {
-        $start = now()->subDays(6)->startOfDay();
-
-        $rows = DB::table('donasis')
-            ->where('status', DonationStatusEnum::APPROVED->value)
-            ->where('tanggal', '>=', $start->toDateString())
-            ->selectRaw('DATE(tanggal) as tanggal, jenis_dana, SUM(jumlah) as total')
-            ->groupBy('tanggal', 'jenis_dana')
-            ->get();
-
-        $labels = collect(range(6, 0))->map(fn (int $i) => now()->subDays($i)->format('Y-m-d'));
-
-        $byJenis = [];
-        foreach ($rows as $row) {
-            $byJenis[$row->jenis_dana][$row->tanggal] = (float) $row->total;
-        }
-
-        return [
-            'labels' => $labels->map(fn (string $d) => now()->parse($d)->format('d/m'))->values()->toArray(),
-            'total' => $labels->map(
-                fn (string $d) => (float) $rows->where('tanggal', $d)->sum('total')
-            )->values()->toArray(),
-            'by_jenis' => array_map(
-                fn (array $perJenis) => $labels->map(fn (string $d) => (float) ($perJenis[$d] ?? 0))->values()->toArray(),
-                $byJenis
-            ),
-        ];
     }
 }

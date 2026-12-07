@@ -12,10 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        $middleware->validateCsrfTokens(except: ['midtrans/notification']);
+        $middleware->alias([
+            'muzaki_upz' => \App\Http\Middleware\EnsureMuzakiUpz::class,
+        ]);
     })
     ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
         $schedule->command('wa:birthday-wishes')->dailyAt('08:00');
+        $schedule->command('midtrans:reconcile')->everyFiveMinutes()->withoutOverlapping();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

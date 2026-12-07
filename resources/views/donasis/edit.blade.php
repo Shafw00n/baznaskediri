@@ -30,9 +30,9 @@
                     <x-input-label for="jenis_dana" :value="__('Jenis Dana')" />
                     <select id="jenis_dana" name="jenis_dana" class="block mt-1 w-full border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm" required>
                         <option value="">Pilih Jenis Dana</option>
-                        <option value="zakat" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'zakat' ? 'selected' : '' }}>Zakat</option>
-                        <option value="infaq" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'infaq' ? 'selected' : '' }}>Infaq</option>
-                        <option value="sedekah" {{ old('jenis_dana', $donasi->jenis_dana->value) == 'sedekah' ? 'selected' : '' }}>Sedekah</option>
+                        @foreach (\App\Enums\JenisDanaEnum::options() as $val => $lbl)
+                            <option value="{{ $val }}" {{ old('jenis_dana', $donasi->jenis_dana?->value) == $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('jenis_dana')" class="mt-2" />
                 </div>

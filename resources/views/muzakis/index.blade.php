@@ -1,89 +1,294 @@
 <x-app-layout>
-<x-slot name="title">
-        {{ __('Data Muzaki') }}
+    <x-slot name="title">
+        {{ __('Daftar Muzaki') }}
     </x-slot>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="p-6">
-            <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-4">
-                <form method="GET" action="{{ route('muzakis.index') }}" class="flex gap-2 flex-1">
-                    <input type="text" name="search" placeholder="Cari muzaki..." value="{{ request('search') }}"
-                        class="flex-1 min-w-0 rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50">
-                    <select name="sort" class="rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50 text-sm">
-                        <option value="created_at" @selected(($sort ?? 'created_at') === 'created_at')>Terbaru</option>
-                        <option value="nama" @selected(($sort ?? '') === 'nama')>Nama</option>
-                        <option value="jenis" @selected(($sort ?? '') === 'jenis')>Jenis</option>
-                        <option value="alamat" @selected(($sort ?? '') === 'alamat')>Alamat</option>
-                    </select>
-                    <select name="dir" class="rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring focus:ring-emerald-200 focus:ring-opacity-50 text-sm" title="Urutan">
-                        <option value="desc" @selected(($direction ?? 'desc') === 'desc')>Z→A</option>
-                        <option value="asc" @selected(($direction ?? 'desc') === 'asc')>A→Z</option>
-                    </select>
-                    <x-primary-button type="submit"><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>{{ __('Cari') }}</x-primary-button>
-                </form>
-<div class="flex gap-2">
-                    <a href="{{ route('muzakis.create') }}"
-                        class="inline-flex items-center px-4 py-2 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-500 focus:bg-emerald-500 active:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                        {{ __('Tambah Muzaki') }}
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        {{-- Header: Judul & Tombol Export / Registrasi --}}
+        <div class="p-6 pb-4 border-b border-gray-100">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 font-display">
+                    Daftar Muzaki
+                </h1>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('muzakis.export', request()->query()) }}"
+                        class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                        Export to Excel
                     </a>
-                    <a href="{{ route('muzakis.migrate') }}"
-                        class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
-                        {{ __('Import CSV') }}
+                    <a href="{{ route('muzakis.export', array_merge(request()->query(), ['format' => 'pdf'])) }}"
+                        class="inline-flex items-center px-3.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                        PDF
+                    </a>
+                    <a href="{{ route('muzakis.create') }}"
+                        class="inline-flex items-center px-4 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                        Registrasi
                     </a>
                 </div>
             </div>
+        </div>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+        <div class="p-6 pt-4">
+            {{-- Tabs: Muzaki Perorangan vs Muzaki Lembaga --}}
+            @php
+                $tab = request('tab', 'perorangan');
+            @endphp
+            <div class="flex border-b border-gray-300 mb-4">
+                <a href="{{ route('muzakis.index', array_merge(request()->query(), ['tab' => 'perorangan', 'page' => null])) }}"
+                    class="px-8 py-2.5 text-xs font-bold border-t border-l border-r rounded-t-md transition-colors {{ $tab === 'perorangan' ? 'bg-white text-gray-900 border-gray-300 -mb-px font-bold shadow-[0_-2px_4px_rgba(0,0,0,0.02)]' : 'bg-gray-100 text-gray-500 hover:text-gray-700 hover:bg-gray-50 border-transparent' }}">
+                    Muzaki Perorangan
+                </a>
+                <a href="{{ route('muzakis.index', array_merge(request()->query(), ['tab' => 'lembaga', 'page' => null])) }}"
+                    class="px-8 py-2.5 text-xs font-medium border-t border-l border-r rounded-t-md transition-colors ml-1 {{ $tab === 'lembaga' ? 'bg-white text-gray-900 border-gray-300 -mb-px font-bold shadow-[0_-2px_4px_rgba(0,0,0,0.02)]' : 'bg-gray-100 text-gray-500 hover:text-gray-700 hover:bg-gray-50 border-transparent' }}">
+                    Muzaki Lembaga
+                </a>
+            </div>
+
+            {{-- Filter & Action Bar --}}
+            <form method="GET" action="{{ route('muzakis.index') }}" class="mb-4">
+                <input type="hidden" name="tab" value="{{ $activeTab }}">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        {{-- Dropdown Action --}}
+                        <div class="relative w-40 shrink-0">
+                            <select id="actionSelect" onchange="handleAction(this.value)"
+                                class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                                <option value="">Action</option>
+                                <option value="import_excel">Import Excel</option>
+                                <option value="import">Import CSV</option>
+                            </select>
+                        </div>
+
+                        {{-- Input Keyword --}}
+                        <div class="relative flex-1">
+                            <input type="text" name="keyword" value="{{ request('keyword', request('search')) }}"
+                                placeholder="INPUT KEYWORD"
+                                class="w-full text-xs rounded border-gray-300 py-1.5 px-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                        </div>
+
+                        {{-- Dropdown Instansi (searchable combobox) --}}
+                        <div class="relative w-64 shrink-0" x-data="instansiPicker(@js($instansiList), @js(request('instansi')))"
+                            @click.outside="open = false">
+                            <input type="hidden" name="instansi" :value="selected">
+                            <input type="text" x-model="search" @focus="open = true; $event.target.select()"
+                                @keydown.enter.prevent="enterPressed()" @keydown.escape="open = false"
+                                placeholder="Semua Instansi" autocomplete="off"
+                                class="w-full text-xs rounded border-gray-300 py-1.5 pl-3 pr-7 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                            <button type="button" x-show="selected" x-cloak @click="pilih('')" title="Hapus filter instansi"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 leading-none text-sm">&times;</button>
+                            <div x-show="open" x-cloak
+                                class="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-gray-200 rounded shadow-lg">
+                                <button type="button" @click="pilih('')"
+                                    class="block w-full text-left px-3 py-1.5 text-xs text-gray-500 italic hover:bg-blue-50">
+                                    Semua Instansi
+                                </button>
+                                <template x-for="item in filtered" :key="item">
+                                    <button type="button" @click="pilih(item)" x-text="item"
+                                        :class="item === selected ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700'"
+                                        class="block w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50"></button>
+                                </template>
+                                <div x-show="filtered.length === 0" class="px-3 py-2 text-xs text-gray-400 italic">
+                                    Tidak ada instansi cocok
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Filter Status --}}
+                        <select name="status"
+                            class="w-36 text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            <option value="">Semua Status</option>
+                            <option value="aktif" @selected($selectedStatus === 'aktif')>Aktif</option>
+                            <option value="nonaktif" @selected($selectedStatus === 'nonaktif')>Nonaktif</option>
+                        </select>
+
+                        {{-- Baris per halaman --}}
+                        <select name="per_page"
+                            class="w-24 text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            @foreach ([15, 25, 50, 100] as $n)
+                                <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }}/hal</option>
+                            @endforeach
+                        </select>
+
+                        {{-- Tombol Cari --}}
+                        <button type="submit"
+                            class="px-5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            Cari
+                        </button>
+                        @if ($hasFilter)
+                            <a href="{{ route('muzakis.index', ['tab' => $activeTab]) }}"
+                                class="text-xs text-gray-500 hover:text-blue-600 underline whitespace-nowrap">Reset</a>
+                        @endif
+                    </div>
+
+                    {{-- Quick Pagination Info --}}
+                    <div class="flex items-center gap-2 text-xs text-gray-600 justify-end">
+                        <span class="inline-flex items-center justify-center h-7 w-7 border border-gray-300 bg-white rounded font-bold text-gray-700">
+                            {{ $muzakis->currentPage() }}
+                        </span>
+                        <span>of {{ max(1, $muzakis->lastPage()) }}</span>
+                        @if($muzakis->hasMorePages())
+                            <a href="{{ $muzakis->nextPageUrl() }}" class="inline-flex items-center justify-center h-7 w-7 border border-gray-300 bg-white hover:bg-gray-50 rounded text-gray-700 font-bold" title="Halaman Berikutnya">&raquo;</a>
+                        @else
+                            <span class="inline-flex items-center justify-center h-7 w-7 border border-gray-200 bg-gray-50 rounded text-gray-300 font-bold">&raquo;</span>
+                        @endif
+                    </div>
+                </div>
+            </form>
+
+            {{-- Tabel Data Muzaki --}}
+            @php
+                $sortHeader = function (string $column, string $label) use ($sort, $direction) {
+                    $active = $sort === $column;
+                    $nextDir = $active && $direction === 'asc' ? 'desc' : 'asc';
+                    $icon = ! $active ? 'ti-arrows-sort'
+                        : ($direction === 'asc' ? 'ti-chevron-up' : 'ti-chevron-down');
+                    $title = $active
+                        ? 'Diurutkan '.($direction === 'asc' ? 'menaik' : 'menurun').' — klik untuk '.($nextDir === 'asc' ? 'menaik' : 'menurun')
+                        : 'Klik untuk mengurutkan '.$label;
+                    $url = route('muzakis.index', array_merge(request()->query(), [
+                        'sort' => $column,
+                        'dir' => $nextDir,
+                        'page' => null,
+                    ]));
+
+                    return '<a href="'.e($url).'" title="'.e($title).'" '
+                        .'class="inline-flex items-center gap-1 hover:text-blue-600 '.($active ? 'text-blue-700' : '').'">'
+                        .e($label)
+                        .' <i class="ti '.$icon.' text-[10px] '.($active ? 'text-blue-600' : 'text-gray-400').'"></i>'
+                        .'</a>';
+                };
+            @endphp
+            <div class="overflow-x-auto border border-gray-200 rounded">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-white border-b-2 border-gray-700 text-gray-800 font-bold tracking-wider">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alamat</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kontak</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jenis</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            <th class="w-10 px-3 py-2.5 text-center border-r border-gray-200">NO</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">{!! $sortHeader('nama', 'NAMA MUZAKI') !!}</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">NPWZ / NO. REGISTRASI</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">KONTAK &amp; IDENTITAS</th>
+                            <th class="px-4 py-2.5 text-left border-r border-gray-200">{!! $sortHeader('total_zis', 'TOTAL ZIS APPROVED') !!}</th>
+                            <th class="px-4 py-2.5 text-center border-r border-gray-200">{!! $sortHeader('is_active', 'STATUS') !!}</th>
+                            <th class="px-4 py-2.5 text-center border-r border-gray-200">{!! $sortHeader('created_at', 'TGL REGISTRASI') !!}</th>
+                            <th class="w-28 px-4 py-2.5 text-center">AKSI</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($muzakis as $muzaki)
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $loop->iteration }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $muzaki->nama }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-900">{{ $muzaki->alamat }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $muzaki->kontak }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $muzaki->jenis->label() }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <a href="{{ route('muzakis.show', $muzaki) }}" title="Lihat detail"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition-colors hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></a>
-                                        <a href="{{ route('muzakis.edit', $muzaki) }}" title="Edit"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white transition-colors hover:bg-amber-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
-                                        @can('delete', $muzaki)
-                                        <form method="POST" action="{{ route('muzakis.destroy', $muzaki) }}" class="inline"
-                                            onsubmit="confirmDelete(this, 'Yakin ingin menghapus muzaki &quot;{{ $muzaki->nama }}&quot;?'); return false;">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Hapus" class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white transition-colors hover:bg-red-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
-                                        </form>
-                                        @endcan
-                                    </div>
+                            <tr class="hover:bg-blue-50/40 transition-colors">
+                                <td class="px-3 py-2.5 text-center font-medium text-gray-600 border-r border-gray-100">
+                                    {{ ($muzakis->currentPage() - 1) * $muzakis->perPage() + $loop->iteration }}
+                                </td>
+                                <td class="px-4 py-2.5 border-r border-gray-100">
+                                    <a href="{{ route('muzakis.show', $muzaki) }}"
+                                       class="text-[#007bff] hover:text-[#0056b3] hover:underline font-semibold"
+                                       title="Lihat detail & profil">
+                                        {{ $muzaki->nama }}
+                                    </a>
+                                    @if($muzaki->lembaga_instansi)
+                                        <span class="mt-0.5 block text-[10px] text-gray-400">{{ $muzaki->lembaga_instansi }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2.5 font-mono text-gray-700 border-r border-gray-100">
+                                    <span class="font-semibold">{{ $muzaki->npwz ?? '—' }}</span>
+                                    <span class="mt-0.5 block text-[10px] text-gray-400 font-sans">
+                                        {{ $muzaki->no_registrasi ?? ('R3571300' . str_pad($muzaki->id, 6, '0', STR_PAD_LEFT)) }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5 text-gray-600 border-r border-gray-100">
+                                    <span class="block text-[11px]">
+                                        <i class="ti ti-phone"></i> {{ $muzaki->no_hp ?: '—' }}
+                                        @if($muzaki->nik)
+                                            &middot; NIK {{ $muzaki->nik }}
+                                        @endif
+                                    </span>
+                                    <span class="block text-[10px] text-gray-400 truncate max-w-[240px]" title="{{ $muzaki->email }}">
+                                        {{ $muzaki->email ?: 'Email belum diisi' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5 text-right font-semibold text-emerald-700 border-r border-gray-100 whitespace-nowrap">
+                                    Rp {{ number_format((float) ($muzaki->total_zis ?? 0), 0, ',', '.') }}
+                                </td>
+                                <td class="px-4 py-2.5 text-center border-r border-gray-100">
+                                    @if($muzaki->is_active)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                                            <i class="ti ti-circle-check"></i> Aktif
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">
+                                            <i class="ti ti-circle-x"></i> Nonaktif
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2.5 text-center text-gray-600 border-r border-gray-100 whitespace-nowrap">
+                                    {{ optional($muzaki->created_at)->format('d/m/Y') }}
+                                </td>
+                                <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                                    <a href="{{ route('donasis.create', ['muzaki_id' => $muzaki->id]) }}"
+                                        class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-[11px] font-semibold rounded shadow-sm transition-colors"
+                                        title="Catat pembayaran ZIS atas nama muzaki ini">
+                                        Catat ZIS
+                                    </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data muzaki.</td>
+                                <td colspan="8" class="px-6 py-8 text-center text-gray-400 italic">
+                                    Tidak ada data muzaki pada filter ini.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div class="mt-4">
-                {{ $muzakis->links() }}
+            {{-- Pagination footer --}}
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-500">
+                <div>
+                    Menampilkan {{ $muzakis->firstItem() ?? 0 }} - {{ $muzakis->lastItem() ?? 0 }} dari {{ $muzakis->total() }} data
+                </div>
+                <div>
+                    {{ $muzakis->links() }}
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        function instansiPicker(list, current) {
+            return {
+                open: false,
+                list: list || [],
+                selected: current || '',
+                search: current || '',
+                get filtered() {
+                    const q = this.search.toLowerCase().trim();
+                    if (!q || q === (this.selected || '').toLowerCase()) {
+                        return this.list;
+                    }
+                    return this.list.filter(i => i.toLowerCase().includes(q));
+                },
+                pilih(item) {
+                    this.selected = item;
+                    this.search = item;
+                    this.open = false;
+                    this.$el.closest('form').submit();
+                },
+                enterPressed() {
+                    const q = this.search.toLowerCase().trim();
+                    if (q !== '' && q !== (this.selected || '').toLowerCase() && this.filtered.length > 0) {
+                        this.pilih(this.filtered[0]);
+                    } else {
+                        this.$el.closest('form').submit();
+                    }
+                },
+            };
+        }
+
+        function handleAction(val) {
+            if (val === 'import_excel') {
+                window.location.href = "{{ route('muzakis.import') }}";
+            } else if (val === 'import') {
+                window.location.href = "{{ route('muzakis.migrate') }}";
+            }
+        }
+    </script>
 </x-app-layout>

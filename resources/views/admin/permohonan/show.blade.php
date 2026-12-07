@@ -53,8 +53,22 @@
                     </tr>
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">Program</td>
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->program?->nama ?? '-' }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500 font-semibold text-emerald-700">{{ $permohonan->program?->nama ?? '-' }}</td>
                     </tr>
+                    <tr>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">Nominal Diajukan</td>
+                        <td class="px-6 py-4 text-sm font-bold text-gray-900">
+                            Rp {{ number_format($permohonan->nominal_pengajuan ?? 0, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                    @if ($permohonan->nominal_disetujui !== null)
+                    <tr>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">Nominal Disetujui</td>
+                        <td class="px-6 py-4 text-sm font-bold text-emerald-600">
+                            Rp {{ number_format($permohonan->nominal_disetujui, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                    @endif
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">Keterangan</td>
                         <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->keterangan ?? '-' }}</td>
@@ -139,26 +153,107 @@
                     \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI->value,
                     \App\Enums\StatusPermohonanEnum::VERIFIED->value,
                 ], true))
-                    <div class="flex items-center gap-4 mt-6 flex-wrap">
-                        <form method="POST" action="{{ route('permohonans.verify', $permohonan) }}">
-                            @csrf
-                            <input type="hidden" name="decision" value="{{ \App\Enums\StatusPermohonanEnum::APPROVED->value }}">
-                            <x-primary-button type="submit">{{ __('Setujui') }}</x-primary-button>
-                        </form>
-                        <button type="button" x-data @click="$refs.rejectForm.classList.toggle('hidden')"
-                            class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                            {{ __('Tolak') }}
-                        </button>
-                        <form x-ref="rejectForm" method="POST" action="{{ route('permohonans.verify', $permohonan) }}" class="hidden space-y-2">
-                            @csrf
-                            <input type="hidden" name="decision" value="{{ \App\Enums\StatusPermohonanEnum::REJECTED->value }}">
-                            <textarea name="rejection_reason" required rows="2" maxlength="1000" placeholder="Alasan penolakan wajib diisi"
-                                class="w-72 text-sm rounded-md border-red-300 border px-3 py-2"></textarea>
-                            <button type="submit"
-                                class="inline-flex items-center px-3 py-1.5 bg-red-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                                {{ __('Konfirmasi Tolak') }}
-                            </button>
-                        </form>
+                    <div class="mt-8 border-t border-gray-200 pt-6">
+                        <h3 class="text-base font-bold text-gray-900 mb-2">Verifikasi Tim Asesmen & Pimpinan</h3>
+                        <p class="text-xs text-gray-500 mb-4">Setujui permohonan dengan nominal yang disetujui (dapat disesuaikan) atau tolak permohonan.</p>
+
+                        <div class="grid md:grid-cols-2 gap-6">
+                            {{-- FORM APPROVAL DENGAN EDIT NOMINAL & KAS KELUAR --}}
+                            <div class="bg-emerald-50/60 rounded-xl border border-emerald-200 p-5">
+                                <h4 class="font-bold text-sm text-emerald-900 mb-3 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                    Setujui Permohonan Bantuan
+                                </h4>
+
+                                <form method="POST" action="{{ route('permohonans.verify', $permohonan) }}" class="space-y-4">
+                                    @csrf
+                                    <input type="hidden" name="decision" value="{{ \App\Enums\StatusPermohonanEnum::APPROVED->value }}">
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                            Nominal Disetujui (Rp) <span class="text-red-500">*</span>
+                                        </label>
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-gray-400 text-xs">Rp</span>
+                                            <input type="number" name="nominal_disetujui" required min="0" step="5000"
+                                                value="{{ old('nominal_disetujui', $permohonan->nominal_pengajuan ?? 0) }}"
+                                                class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 font-bold text-emerald-800">
+                                        </div>
+                                        <p class="text-[11px] text-gray-500 mt-1">
+                                            Pengajuan Pemohon: <span class="font-semibold text-gray-700">Rp {{ number_format($permohonan->nominal_pengajuan ?? 0, 0, ',', '.') }}</span> (Bisa diedit sesuai hasil asesmen).
+                                        </p>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori Mustahik</label>
+                                            <select name="kategori" class="w-full text-xs rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500">
+                                                <option value="miskin">Miskin</option>
+                                                <option value="fakir">Fakir</option>
+                                                <option value="lainnya">Lainnya</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-700 mb-1">Asnaf Penyaluran</label>
+                                            <select name="asnaf" class="w-full text-xs rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500">
+                                                <option value="miskin">Miskin</option>
+                                                <option value="fakir">Fakir</option>
+                                                <option value="fisabilillah">Fisabilillah</option>
+                                                <option value="ibnu_sabil">Ibnu Sabil</option>
+                                                <option value="gharim">Gharim</option>
+                                                <option value="muallaf">Muallaf</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2">
+                                        <label class="flex items-start gap-2 cursor-pointer">
+                                            <input type="checkbox" name="auto_kas_keluar" value="1" checked class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                                            <span class="text-xs text-gray-700 leading-tight">
+                                                Otomatis daftarkan ke <strong>Data Mustahik</strong> dan langsung catat ke <strong>Kas Keluar Program</strong>
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    <div class="pt-2">
+                                        <button type="submit"
+                                            class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center justify-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Setujui & Realisasikan Bantuan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            {{-- FORM PENOLAKAN --}}
+                            <div class="bg-red-50/60 rounded-xl border border-red-200 p-5">
+                                <h4 class="font-bold text-sm text-red-900 mb-3 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    Tolak Permohonan
+                                </h4>
+
+                                <form method="POST" action="{{ route('permohonans.verify', $permohonan) }}" class="space-y-4">
+                                    @csrf
+                                    <input type="hidden" name="decision" value="{{ \App\Enums\StatusPermohonanEnum::REJECTED->value }}">
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                            Alasan Penolakan <span class="text-red-500">*</span>
+                                        </label>
+                                        <textarea name="rejection_reason" required rows="4" maxlength="1000" placeholder="Tuliskan alasan penolakan secara jelas..."
+                                            class="w-full text-xs rounded-lg border-gray-300 focus:border-red-500 focus:ring-red-500">{{ old('rejection_reason') }}</textarea>
+                                    </div>
+
+                                    <div class="pt-2">
+                                        <button type="submit"
+                                            class="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center justify-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Konfirmasi Tolak Permohonan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 @endif
             @endauth

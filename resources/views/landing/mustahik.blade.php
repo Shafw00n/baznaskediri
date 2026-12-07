@@ -7,30 +7,30 @@
     {{-- ═══════════════════════════════════════════════════════════════
          HERO — MUSTAHIK
     ═══════════════════════════════════════════════════════════════ --}}
-    <section class="relative min-h-[100dvh] flex items-center bg-gradient-to-br from-amber-900 via-amber-800 to-amber-600 overflow-hidden">
+    <section class="relative min-h-[100dvh] flex items-center pb-40 lg:pb-48 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark opacity-60"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div class="text-white space-y-6 reveal">
-                    <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-amber-600/40 border border-amber-500/40 text-amber-200 text-xs font-bold uppercase tracking-widest">
+                    <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold uppercase tracking-widest">
                         Halaman Mustahik - Penerima Bantuan
                     </div>
                     <h1 class="font-display font-extrabold text-4xl lg:text-5xl leading-tight">
                         {{ $settings['mustahik_hero_title'] ?? 'Ajukan Permohonan Bantuan ZIS' }}
                     </h1>
-                    <p class="text-amber-100 text-lg leading-relaxed">
+                    <p class="text-emerald-100 text-lg leading-relaxed">
                         {{ $settings['mustahik_hero_sub'] ?? '' }}
                     </p>
                     <div class="flex flex-wrap gap-4 pt-2">
-                        <a href="{{ route('public.permohonan.create') }}"
-                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-amber-800 font-bold rounded-2xl shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-amber-950">
+                        <a href="{{ route('public.registrasi.pilih') }}"
+                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-emerald-800 font-bold rounded-2xl shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
                             <i class="ti ti-file-text text-xl"></i>
-                            Ajukan Permohonan
+                            Daftar Mustahik
                         </a>
                         @if(!empty($settings['contact_whatsapp']))
                         <a href="https://wa.me/{{ $settings['contact_whatsapp'] }}" target="_blank"
-                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-semibold rounded-2xl border border-white/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-amber-950">
+                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-semibold rounded-2xl border border-white/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
                             <i class="ti ti-brand-whatsapp text-xl"></i>
                             Tanya via WhatsApp
                         </a>
@@ -38,30 +38,30 @@
                     </div>
                 </div>
 
-                {{-- Cek status permohonan widget --}}
+                {{-- Cek status pendaftaran widget --}}
                 <div class="reveal" style="transition-delay:0.15s">
                     {{-- TODO: ganti dengan foto asli penyaluran bantuan BAZNAS Kota Kediri (1600x900) --}}
                     <img src="{{ str_starts_with($settings['mustahik_photo'] ?? '', 'http') ? $settings['mustahik_photo'] : asset($settings['mustahik_photo'] ?? 'https://picsum.photos/seed/baznas-mustahik/800/600') }}" alt="Penyaluran bantuan BAZNAS Kota Kediri kepada mustahik" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
                     <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-8">
                         <h3 class="text-white font-bold text-lg mb-5 flex items-center gap-2">
-                            <i class="ti ti-search text-xl text-amber-300"></i>
-                            Cek Status Permohonan
+                            <i class="ti ti-search text-xl text-emerald-300"></i>
+                            Cek Status Pendaftaran
                         </h3>
-                        <form action="{{ route('public.permohonan.track', ['reference_number' => '__REF__']) }}" method="GET"
+                        <form action="{{ route('public.registrasi.track', ['kode' => '__REF__']) }}" method="GET"
                               onsubmit="this.action = this.action.replace('__REF__', document.getElementById('refnum').value); return true;"
                               class="space-y-4">
                             <div>
-                                <label class="block text-amber-100 text-xs font-semibold uppercase tracking-wider mb-2">Nomor Referensi</label>
-                                <input id="refnum" type="text" placeholder="Contoh: PRQ-20260815-001"
-                                       class="w-full px-4 py-3 bg-white/15 backdrop-blur-sm border border-white/30 focus:border-white/60 rounded-xl text-white placeholder-amber-200/60 text-sm font-mono outline-none transition-all focus:ring-2 focus:ring-white/20">
+                                <label class="block text-emerald-100 text-xs font-semibold uppercase tracking-wider mb-2">Kode Pendaftaran</label>
+                                <input id="refnum" type="text" placeholder="Contoh: REG-20260815-XXXXXXXX"
+                                       class="w-full px-4 py-3 bg-white/15 backdrop-blur-sm border border-white/30 focus:border-white/60 rounded-xl text-white placeholder-emerald-200/60 text-sm font-mono outline-none transition-all focus:ring-2 focus:ring-white/20">
                             </div>
                             <button type="submit"
-                                    class="w-full py-3 bg-white text-amber-800 font-bold text-sm rounded-xl hover:bg-amber-50 transition-all">
+                                    class="w-full py-3 bg-white text-emerald-800 font-bold text-sm rounded-xl hover:bg-emerald-50 transition-all">
                                 Cek Status
                             </button>
                         </form>
                         <div class="mt-4 pt-4 border-t border-white/15">
-                            <p class="text-amber-200 text-xs">Nomor referensi dikirimkan ke email/WhatsApp Anda saat mengajukan permohonan.</p>
+                            <p class="text-emerald-200 text-xs">Kode pendaftaran dikirimkan ke email/WhatsApp Anda saat mendaftar.</p>
                         </div>
                     </div>
                 </div>
@@ -75,7 +75,7 @@
     <section class="py-20 bg-white dark:bg-neutral-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-14 reveal">
-                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wider mb-4">8 Asnaf</span>
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4">8 Asnaf</span>
                 <h2 class="font-display font-extrabold text-3xl lg:text-4xl text-slate-900 dark:text-neutral-100">Siapa yang Berhak Menerima?</h2>
                 <p class="mt-3 text-slate-500 dark:text-neutral-400 text-base max-w-2xl mx-auto">Berdasarkan QS. At-Taubah: 60, ada 8 golongan yang berhak menerima zakat (asnaf)</p>
             </div>
@@ -172,13 +172,13 @@
 
             @php
                 $steps = [
-                    ['num' => '01', 'title' => 'Siapkan Dokumen', 'desc' => 'Siapkan semua dokumen yang diperlukan: KTP, KK, SKTM dari Kelurahan, dan surat permohonan.', 'icon' => 'file-text', 'color' => 'amber'],
+                    ['num' => '01', 'title' => 'Siapkan Dokumen', 'desc' => 'Siapkan semua dokumen yang diperlukan: KTP, KK, SKTM dari Kelurahan, dan surat permohonan.', 'icon' => 'file-text', 'color' => 'teal'],
                     ['num' => '02', 'title' => 'Isi Form Online', 'desc' => 'Isi formulir permohonan secara online atau datang langsung ke kantor BAZNAS Kota Kediri.', 'icon' => 'clipboard-text', 'color' => 'blue'],
                     ['num' => '03', 'title' => 'Upload Dokumen', 'desc' => 'Upload scan atau foto dokumen pendukung yang jelas dan terbaca melalui form online.', 'icon' => 'upload', 'color' => 'violet'],
                     ['num' => '04', 'title' => 'Verifikasi Tim', 'desc' => 'Tim BAZNAS akan melakukan verifikasi dan mungkin kunjungan lapangan untuk validasi data.', 'icon' => 'shield-check', 'color' => 'emerald'],
                 ];
                 $sCls = [
-                    'amber'   => 'bg-amber-600 shadow-amber-600/25',
+                    'teal'    => 'bg-teal-600 shadow-teal-600/25',
                     'blue'    => 'bg-blue-600 shadow-blue-600/25',
                     'violet'  => 'bg-violet-600 shadow-violet-600/25',
                     'emerald' => 'bg-emerald-600 shadow-emerald-600/25',
@@ -204,7 +204,7 @@
          PROGRAM TERSEDIA
     ═══════════════════════════════════════════════════════════════ --}}
     @if($programs->count() > 0)
-    <section class="py-20 bg-amber-50 dark:bg-amber-950/60">
+    <section class="py-20 bg-emerald-50 dark:bg-emerald-950/60">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-14 reveal">
                 <h2 class="font-display font-extrabold text-3xl lg:text-4xl text-slate-900 dark:text-neutral-100">Program Bantuan Tersedia</h2>
@@ -212,17 +212,17 @@
             </div>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($programs as $i => $program)
-                <div class="reveal bg-white dark:bg-neutral-900 rounded-2xl border border-amber-200 dark:border-amber-800 hover:border-amber-400 hover:shadow-lg transition-all p-6 group" style="transition-delay:{{ $i * 0.07 }}s">
-                    <div class="w-10 h-10 mb-4 flex items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/40 group-hover:bg-amber-200 transition-colors">
-                        <i class="ti ti-heart-handshake text-xl text-amber-700 dark:text-amber-400"></i>
+                <div class="reveal bg-white dark:bg-neutral-900 rounded-2xl border border-emerald-200 dark:border-emerald-800 hover:border-emerald-400 hover:shadow-lg transition-all p-6 group" style="transition-delay:{{ $i * 0.07 }}s">
+                    <div class="w-10 h-10 mb-4 flex items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/40 group-hover:bg-emerald-200 transition-colors">
+                        <i class="ti ti-heart-handshake text-xl text-emerald-700 dark:text-emerald-400"></i>
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-neutral-100 text-base mb-2">{{ $program->nama }}</h3>
                     @if($program->deskripsi)
                     <p class="text-slate-500 dark:text-neutral-400 text-sm leading-relaxed line-clamp-3 mb-4">{{ $program->deskripsi }}</p>
                     @endif
-                    <a href="{{ route('public.permohonan.create') }}"
-                       class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 hover:text-amber-800 text-xs font-semibold transition-all group-hover:gap-2">
-                        Ajukan untuk Program Ini
+                    <a href="{{ route('public.registrasi.pilih') }}"
+                       class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 text-xs font-semibold transition-all group-hover:gap-2">
+                        Daftar untuk Program Ini
                         <i class="ti ti-arrow-right text-sm"></i>
                     </a>
                 </div>
@@ -233,19 +233,19 @@
     @endif
 
     {{-- CTA Akhir --}}
-    <section class="py-16 bg-amber-800 relative overflow-hidden">
+    <section class="py-16 bg-emerald-900 relative overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark opacity-50"></div>
         <div class="relative max-w-3xl mx-auto px-4 text-center reveal">
-            <h2 class="font-display font-extrabold text-3xl text-white mb-4">Siap Mengajukan Permohonan?</h2>
-            <p class="text-amber-200 mb-8 leading-relaxed">Jangan ragu untuk menghubungi kami. Tim BAZNAS Kota Kediri siap membantu Anda melalui proses pengajuan.</p>
+            <h2 class="font-display font-extrabold text-3xl text-white mb-4">Siap Mendaftar Mustahik?</h2>
+            <p class="text-emerald-200 mb-8 leading-relaxed">Jangan ragu untuk menghubungi kami. Tim BAZNAS Kota Kediri siap membantu Anda melalui proses pendaftaran.</p>
             <div class="flex flex-wrap justify-center gap-4">
-                <a href="{{ route('public.permohonan.create') }}"
-                   class="px-7 py-3.5 bg-white text-amber-800 font-bold text-sm rounded-2xl hover:bg-amber-50 transition-all shadow-lg hover:shadow-xl">
-                    Ajukan Sekarang
+                <a href="{{ route('public.registrasi.pilih') }}"
+                   class="px-7 py-3.5 bg-white text-emerald-800 font-bold text-sm rounded-2xl hover:bg-emerald-50 transition-all shadow-lg hover:shadow-xl">
+                    Daftar Sekarang
                 </a>
                 @if(!empty($settings['contact_whatsapp']))
                 <a href="https://wa.me/{{ $settings['contact_whatsapp'] }}" target="_blank"
-                   class="px-7 py-3.5 bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm rounded-2xl transition-all shadow-lg hover:shadow-xl border border-amber-500 flex items-center gap-2">
+                   class="px-7 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-2xl transition-all shadow-lg hover:shadow-xl border border-emerald-500 flex items-center gap-2">
                     <i class="ti ti-brand-whatsapp text-base"></i>
                     Hubungi WhatsApp
                 </a>
