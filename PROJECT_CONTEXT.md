@@ -50,8 +50,8 @@ SIM BAZNAS Kota Kediri menangani siklus ZIS-DSKL: pendaftaran publik Muzaki/Must
 
 | Komponen | Teknologi / Versi | Catatan |
 |---|---|---|
-| Framework | Laravel `13.20.0` | Composer mensyaratkan `laravel/framework ^13.8`; arsitektur Controller-Service-Repository-Policy. |
-| Bahasa | PHP `^8.3` | Lokal memakai PHP 8.5.6 Laragon. |
+| Framework | Laravel `13.45.0` | Composer mensyaratkan `laravel/framework ^13.8`; arsitektur Controller-Service-Repository-Policy. |
+| Bahasa | PHP `^8.3` | Lokal memakai PHP 8.5.13 Laragon. |
 | Database | MySQL/MariaDB | `.env` lokal: `DB_CONNECTION=mysql`; beberapa fitur laporan memakai `DATE_FORMAT()` sehingga SQLite tidak cocok untuk produksi. |
 | Auth | Laravel Breeze `^2.4` | Login amil, reset password, verifikasi email; portal UPZ punya autentikasi terpisah. |
 | RBAC | Custom | Role `superadmin`, `admin`, `staff`, `muzaki_upz`; permission granular di `PermissionEnum` dan kolom JSON `users.permissions`. |

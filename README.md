@@ -18,7 +18,7 @@ Sistem Informasi Manajemen BAZNAS Kota Kediri untuk pengelolaan ZIS-DSKL: pendaf
 
 ## Kebutuhan
 
-- PHP 8.3+ (lokal diuji PHP 8.5.6 Laragon)
+- PHP 8.3+ (lokal diuji PHP 8.5.13 Laragon)
 - Composer
 - Node.js + npm
 - MySQL/MariaDB
