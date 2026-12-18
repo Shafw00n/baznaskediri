@@ -35,10 +35,21 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'driver' => env('WA_DRIVER', 'fonnte'), // 'fonnte' | 'wablas'
+        'enabled' => filter_var(env('WA_NOTIF_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
     'fonnte' => [
         'url' => env('FONNTE_URL', 'https://api.fonnte.com/send'),
         'token' => env('FONNTE_TOKEN'),
-        'enabled' => filter_var(env('WA_NOTIF_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'enabled' => null,
+    ],
+
+    'wablas' => [
+        'url' => env('WABLAS_URL', 'https://sby.wablas.com/api/v2/send-message'),
+        'token' => env('WABLAS_TOKEN'),
+        'secret_key' => env('WABLAS_SECRET_KEY'),
     ],
 
 ];

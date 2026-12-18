@@ -10,15 +10,26 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900 font-display">
                     Daftar Mustahik
                 </h1>
-                <div class="flex items-center gap-2">
-                    <a href="{{ route('mustahiks.export', request()->query()) }}"
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'simba'])) }}"
                         class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        Export to Excel
+                        Export SIMBA (.xlsx)
                     </a>
-                    <a href="{{ route('mustahiks.create') }}"
-                        class="inline-flex items-center px-4 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        Registrasi
+                    <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'xlsx_lengkap'])) }}"
+                        class="inline-flex items-center px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded shadow-sm transition-colors"
+                        title="Format 22 kolom lengkap termasuk NRM, Wilayah terpisah, Asnaf & Desil">
+                        Excel Lengkap
                     </a>
+                    @can('create', \App\Models\Mustahik::class)
+                        <a href="{{ route('mustahiks.migrate') }}"
+                            class="inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            Import Excel
+                        </a>
+                        <a href="{{ route('mustahiks.create') }}"
+                            class="inline-flex items-center px-4 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            Registrasi
+                        </a>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -79,7 +90,7 @@
                         <select id="actionSelectMustahik" onchange="handleActionMustahik(this.value)"
                             class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-2 pr-6 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
                             <option value="">Action</option>
-                            <option value="import">Import CSV</option>
+                            <option value="import">Import Excel / CSV</option>
                         </select>
                     </div>
 

@@ -54,20 +54,22 @@
                 </div>
 
                 <div class="mb-4">
-                    <x-input-label :value="__('Program yang Siap (multi-select)')" />
-                    <input type="hidden" name="programs_submitted" value="1">
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
-                        @forelse ($programs as $program)
-                            <label class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm hover:bg-emerald-50">
-                                <input type="checkbox" name="program_ids[]" value="{{ $program->id }}"
-                                    @checked(in_array($program->id, old('program_ids', $mustahik->programs->pluck('id')->all()), true))>
-                                {{ $program->nama }}
-                            </label>
-                        @empty
-                            <p class="text-sm text-gray-500">Belum ada program aktif.</p>
-                        @endforelse
-                    </div>
-                    <x-input-error :messages="$errors->get('program_ids')" class="mt-2" />
+                    <x-input-label for="program_id" :value="__('Program Bantuan (maks. 1 program per mustahik)')" />
+                    <input type="hidden" name="program_submitted" value="1">
+                    @php
+                        $selectedProgramId = old('program_id', $mustahik->programs->first()?->id);
+                    @endphp
+                    <select id="program_id" name="program_id"
+                        class="mt-1 border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm w-full md:w-1/2">
+                        <option value="">-- Tidak Ada / Belum Ditentukan --</option>
+                        @foreach ($programs as $program)
+                            <option value="{{ $program->id }}" @selected((string) $selectedProgramId === (string) $program->id)>
+                                {{ $program->nama }}{{ $program->is_recurring ? ' (Berkelanjutan Fakir)' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Sesuai ketentuan BAZNAS, setiap mustahik hanya menerima 1 program bantuan utama (kecuali program berkelanjutan fakir).</p>
+                    <x-input-error :messages="$errors->get('program_id')" class="mt-2" />
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -50,6 +50,10 @@
                         <i class="ti ti-check text-emerald-600 shrink-0 mt-0.5 text-sm"></i>
                         <span>Anda dapat login menggunakan email/no HP dan kata sandi yang telah Anda daftarkan.</span>
                     </div>
+                    <div class="flex items-start gap-2 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/50">
+                        <i class="ti ti-shield-lock text-emerald-600 shrink-0 mt-0.5 text-sm"></i>
+                        <span>Data pribadi sensitif Anda disimpan secara <strong>terenkripsi</strong> sesuai Syarat &amp; Ketentuan yang telah disetujui.</span>
+                    </div>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-3">

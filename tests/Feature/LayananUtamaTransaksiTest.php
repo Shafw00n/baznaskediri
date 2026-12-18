@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\DonationStatusEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\RoleEnum;
 use App\Enums\StatusPermohonanEnum;
 use App\Enums\StatusRegistrasiEnum;
@@ -34,7 +35,15 @@ class LayananUtamaTransaksiTest extends TestCase
 
     private function staff(): User
     {
-        return User::factory()->create(['role' => User::ROLE_STAFF]);
+        return User::factory()->create([
+            'role' => User::ROLE_STAFF,
+            'permissions' => [
+                PermissionEnum::VIEW_DONASI->value,
+                PermissionEnum::CREATE_DONASI->value,
+                PermissionEnum::VIEW_PENYALURAN->value,
+                PermissionEnum::CREATE_PENYALURAN->value,
+            ],
+        ]);
     }
 
     private function muzakiUpzUser(): array
@@ -75,12 +84,13 @@ class LayananUtamaTransaksiTest extends TestCase
 
         $donasi = Donasi::latest('id')->first();
         $this->assertNotNull($donasi);
-        $response->assertRedirect(route('public.bayar-zis.success', $donasi->id));
+        $response->assertRedirect($donasi->successUrl());
 
         $this->assertDatabaseHas('muzakis', [
             'nama' => 'Budi Santoso',
-            'no_hp' => '081234567890',
+            'no_hp_hash' => \App\Support\PiiCrypto::hashPhone('081234567890'),
         ]);
+        $this->assertSame('081234567890', $donasi->muzaki->no_hp);
         $this->assertSame(250000.0, (float) $donasi->jumlah);
     }
 
@@ -89,27 +99,32 @@ class LayananUtamaTransaksiTest extends TestCase
         $this->seed(LandingPageSettingSeeder::class);
         Storage::fake('private');
 
+        // Perorangan tanpa akun sudah dihapus dan diarahkan ke portal masing-masing
+        $this->get(route('public.registrasi.form', ['tipe' => 'mustahik', 'kategori' => 'perorangan']))
+            ->assertRedirect(route('portal-mustahik.register'));
+        $this->get(route('public.registrasi.form', ['tipe' => 'muzaki', 'kategori' => 'perorangan']))
+            ->assertRedirect(route('muzaki-upz.register', ['kategori' => 'perorangan']));
+        $this->get(route('public.registrasi.form', ['tipe' => 'muzaki', 'kategori' => 'lembaga']))
+            ->assertRedirect(route('muzaki-upz.register', ['kategori' => 'lembaga']));
+
         $response = $this->post(route('public.registrasi.store'), [
             'tipe' => 'mustahik',
-            'kategori' => 'perorangan',
-            'nama' => 'Siti Rohmah',
+            'kategori' => 'lembaga',
+            'nama_lembaga' => 'Yayasan Yatim Kediri',
+            'nama_pimpinan' => 'Siti Rohmah',
             'nik' => '3571015001800001',
-            'tempat_lahir' => 'Kediri',
-            'tanggal_lahir' => '1980-01-10',
-            'jenis_kelamin' => 'P',
             'alamat' => 'Jl. Mojoroto Gg. II',
             'no_hp' => '081298765432',
-            'email' => 'siti.rohmah@example.com',
-            'pekerjaan' => 'Buruh Cuci',
-            'penghasilan' => 600000,
-            'jumlah_tanggungan' => 2,
+            'email' => 'yayasan.yatim@example.com',
             'ktp' => UploadedFile::fake()->image('ktp.jpg'),
             'kk' => UploadedFile::fake()->image('kk.jpg'),
             'sktm' => UploadedFile::fake()->image('sktm.jpg'),
+            'accept_terms' => '1',
         ]);
 
         $reg = Registration::latest('id')->first();
         $this->assertNotNull($reg);
+        $this->assertNotNull($reg->terms_accepted_at);
         $response->assertRedirect(route('public.registrasi.track', $reg->kode));
         $this->assertSame(StatusRegistrasiEnum::PENDING_VERIFIKASI, $reg->status);
 
@@ -124,9 +139,11 @@ class LayananUtamaTransaksiTest extends TestCase
         $this->assertNotNull($reg->mustahik_id);
         $this->assertDatabaseHas('mustahiks', [
             'id' => $reg->mustahik_id,
-            'nik' => '3571015001800001',
-            'nama' => 'Siti Rohmah',
+            'nik_hash' => \App\Support\PiiCrypto::hashId('3571015001800001'),
+            'nama' => 'Yayasan Yatim Kediri',
+            'kategori' => \App\Enums\KategoriMustahikEnum::LAINNYA->value,
         ]);
+        $this->assertSame('3571015001800001', $reg->mustahik->nik);
     }
 
     public function test_public_permohonan_with_kelurahan_and_admin_approval_creates_mustahik_and_penyaluran(): void
@@ -157,6 +174,9 @@ class LayananUtamaTransaksiTest extends TestCase
             'sktm' => UploadedFile::fake()->image('sktm.jpg'),
             'ktp' => UploadedFile::fake()->image('ktp.jpg'),
             'kk' => UploadedFile::fake()->image('kk.jpg'),
+            'bukti_desil' => UploadedFile::fake()->image('desil.jpg'),
+            'foto_kondisi' => [UploadedFile::fake()->image('rumah.jpg')],
+            'accept_terms' => '1',
         ]);
 
         $permohonan = Permohonan::latest('id')->first();
@@ -392,7 +412,9 @@ class LayananUtamaTransaksiTest extends TestCase
         $this->assertSame('ZIS-' . $donasi->id . '-TEST1234', $donasi->midtrans_order_id);
 
         // Halaman success ketika masih pending harus menampilkan status menunggu
-        $this->get(route('public.bayar-zis.success', $donasi))
+        $this->get('/public/bayar-zis/sukses/' . $donasi->id)->assertNotFound();
+        $this->get('/public/bayar-zis/sukses/' . $donasi->id . '/' . str_repeat('a', 40))->assertNotFound();
+        $this->get($donasi->successUrl())
             ->assertStatus(200)
             ->assertSee('Menunggu Pembayaran / Verifikasi');
 
@@ -413,7 +435,7 @@ class LayananUtamaTransaksiTest extends TestCase
         $this->assertSame(DonationStatusEnum::APPROVED, $donasi->fresh()->status);
 
         // Halaman success setelah settlement harus menampilkan status berhasil
-        $this->get(route('public.bayar-zis.success', $donasi))
+        $this->get($donasi->successUrl())
             ->assertStatus(200)
             ->assertSee('Alhamdulillah, Pembayaran Berhasil!');
     }
@@ -541,5 +563,76 @@ class LayananUtamaTransaksiTest extends TestCase
         $this->get(route('public.bayar-zis', ['jenis' => 'zakat_fitrah', 'nominal' => 180000]))
             ->assertStatus(200)
             ->assertSee('180000');
+    }
+
+    public function test_public_bayar_zis_renders_midtrans_panel_and_flash_error_and_sanitizes_customer_details(): void
+    {
+        $this->seed(LandingPageSettingSeeder::class);
+
+        $this->withSession(['error' => 'Gagal membuat transaksi Midtrans.'])
+            ->get(route('public.bayar-zis'))
+            ->assertOk()
+            ->assertSee('Pembayaran Online Otomatis via Midtrans')
+            ->assertSee('Gagal membuat transaksi Midtrans.')
+            ->assertSee('0062200855')
+            ->assertSee('6112010017')
+            ->assertDontSee('0061031901')
+            ->assertDontSee('711 777 5556');
+
+        $this->get(route('landing.muzaki'))
+            ->assertOk()
+            ->assertSee('0062200855')
+            ->assertSee('6112010017')
+            ->assertDontSee('0061031901');
+
+        $midtrans = app(\App\Services\MidtransService::class);
+        $clean = $midtrans->sanitizeCustomerDetails([
+            'first_name' => '  Hamba Alloh  ',
+            'email' => 'email-tidak-valid',
+            'phone' => '0812-3456-7890',
+        ]);
+
+        $this->assertSame('Hamba Alloh', $clean['first_name']);
+        $this->assertArrayNotHasKey('email', $clean);
+        $this->assertSame('081234567890', $clean['phone']);
+
+        $valid = $midtrans->sanitizeCustomerDetails([
+            'first_name' => '',
+            'email' => 'muzaki@example.com',
+            'phone' => '123',
+        ]);
+
+        $this->assertSame('Muzaki', $valid['first_name']);
+        $this->assertSame('muzaki@example.com', $valid['email']);
+        $this->assertArrayNotHasKey('phone', $valid);
+
+        // Email placeholder internal hasil migrasi/anonim harus ikut disaring sebelum dikirim ke Midtrans
+        foreach (['357130010000008@muzaki.baznas-kediri', 'user@baznas.local', 'tester@app.test'] as $syntheticEmail) {
+            $sanitized = $midtrans->sanitizeCustomerDetails([
+                'first_name' => 'HAMBA ALLOH (PERORANGAN)',
+                'email' => $syntheticEmail,
+            ]);
+            $this->assertArrayNotHasKey('email', $sanitized);
+        }
+    }
+
+    public function test_bayar_zis_enforces_500_char_limit_on_catatan(): void
+    {
+        $this->seed(LandingPageSettingSeeder::class);
+
+        $this->get(route('public.bayar-zis'))
+            ->assertOk()
+            ->assertSee('maxlength="500"', false)
+            ->assertSee('/500 karakter');
+
+        $this->from(route('public.bayar-zis'))
+            ->post(route('public.bayar-zis.store'), [
+                'jenis_dana' => 'zakat_maal',
+                'jumlah' => 100000,
+                'metode' => 'transfer',
+                'is_anonim' => '1',
+                'catatan' => str_repeat('a', 501),
+            ])
+            ->assertSessionHasErrors(['catatan']);
     }
 }

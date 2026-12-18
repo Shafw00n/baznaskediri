@@ -101,12 +101,38 @@
                     </div>
 
                     <div class="text-slate-700 dark:text-neutral-300 text-sm sm:text-base leading-relaxed space-y-4">
-                        @if($program->informasi_lengkap)
+                        @if($program->ketentuan || $program->persyaratan)
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                @if($program->ketentuan)
+                                    <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50">
+                                        <h3 class="font-display font-bold text-sm text-emerald-900 dark:text-emerald-300 mb-2 flex items-center gap-1.5">
+                                            <i class="ti ti-shield-check text-base"></i> Ketentuan Penerima
+                                        </h3>
+                                        <div class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">{{ $program->ketentuan }}</div>
+                                    </div>
+                                @endif
+                                @if($program->persyaratan)
+                                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-neutral-800/70 border border-slate-200 dark:border-neutral-700">
+                                        <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white mb-2 flex items-center gap-1.5">
+                                            <i class="ti ti-checklist text-base text-emerald-600"></i> Persyaratan Berkas
+                                        </h3>
+                                        <div class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">{{ $program->persyaratan }}</div>
+                                    </div>
+                                @endif
+                            </div>
+                        @elseif($program->informasi_lengkap)
                             <div class="whitespace-pre-line">{{ $program->informasi_lengkap }}</div>
                         @elseif($program->deskripsi)
                             <p>{{ $program->deskripsi }}</p>
                         @else
                             <p class="text-slate-500 italic">Informasi detail program ini akan segera dilengkapi oleh pengelola BAZNAS Kota Kediri.</p>
+                        @endif
+
+                        @if($program->is_recurring && $program->nominal_referensi)
+                            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs sm:text-sm text-amber-900 dark:text-amber-300">
+                                <strong>Program Berkelanjutan:</strong> Bantuan disalurkan rutin setiap bulan sebesar
+                                <strong>Rp {{ number_format((float) $program->nominal_referensi, 0, ',', '.') }}/bulan</strong> sampai mustahik wafat (dikecualikan dari batasan 1 permohonan per tahun).
+                            </div>
                         @endif
                     </div>
                 </div>

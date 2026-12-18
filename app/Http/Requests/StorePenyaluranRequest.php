@@ -32,7 +32,7 @@ class StorePenyaluranRequest extends FormRequest
             'jenis_bantuan' => 'required|string|max:255',
             'kategori_program' => 'required|string|max:255',
             'program_id' => 'nullable|exists:programs,id',
-            'sumber_dana' => ['required', Rule::in(['zakat', 'infaq', 'sedekah', 'lainnya'])],
+            'sumber_dana' => ['required', Rule::in(['zakat', 'ist', 'istt', 'infaq', 'sedekah', 'lainnya'])],
             'asnaf' => 'required|string|max:100',
             'jumlah' => 'required|numeric|gt:0',
             'tanggal' => 'required|date',

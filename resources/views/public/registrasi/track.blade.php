@@ -109,7 +109,7 @@
                         </dd>
                     </div>
                     @foreach ($registration->data as $key => $value)
-                        @if ($key === 'nama_daftar' || $value === null || $value === '')
+                        @if (in_array($key, ['nama_daftar', 'password_hash', 'dokumen'], true) || $value === null || $value === '' || is_array($value))
                             @continue
                         @endif
                         <div class="flex justify-between gap-4">
@@ -123,6 +123,14 @@
                         <dt class="text-slate-500 dark:text-neutral-400 flex items-center gap-1.5"><i class="ti ti-calendar text-base"></i>Tanggal Daftar</dt>
                         <dd class="font-semibold text-slate-900 dark:text-neutral-100 text-right">{{ $registration->created_at->translatedFormat('d F Y, H:i') }}</dd>
                     </div>
+                    @if ($registration->terms_accepted_at)
+                        <div class="flex justify-between gap-4 pt-2 border-t border-slate-100 dark:border-neutral-800">
+                            <dt class="text-slate-500 dark:text-neutral-400 flex items-center gap-1.5"><i class="ti ti-shield-lock text-base text-emerald-600 dark:text-emerald-400"></i>Persetujuan &amp; Keamanan Data</dt>
+                            <dd class="font-semibold text-emerald-700 dark:text-emerald-400 text-right">
+                                Disetujui (v{{ $registration->terms_version ?? '1.0' }}) &middot; Terenkripsi
+                            </dd>
+                        </div>
+                    @endif
                 </dl>
             </div>
 

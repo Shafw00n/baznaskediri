@@ -22,6 +22,11 @@ class FileUploadService
         return Storage::disk('private')->putFile('permohonan', $file);
     }
 
+    public function storeMustahikDocument(UploadedFile $file): string
+    {
+        return Storage::disk('private')->putFile('mustahik_dokumen', $file);
+    }
+
     public function storeAssessmentFile(UploadedFile $file): string
     {
         return Storage::disk('private')->putFile('assessment', $file);

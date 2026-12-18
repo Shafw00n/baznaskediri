@@ -11,11 +11,6 @@
 
     <title>{{ $title }} — BAZNAS Kota Kediri</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>[x-cloak]{display:none!important}</style>
@@ -87,11 +82,13 @@
                         <i class="ti ti-receipt-2 text-base mr-1.5 align-middle"></i>
                         Riwayat Kas Masuk
                     </a>
-                    <a href="{{ route('muzaki-upz.massal.index') }}"
-                       class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all {{ str_starts_with($curRoute, 'muzaki-upz.massal') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-neutral-300 dark:hover:bg-neutral-800' }}">
-                        <i class="ti ti-file-spreadsheet text-base mr-1.5 align-middle"></i>
-                        Input Massal
-                    </a>
+                    @if (Auth::user()->muzaki?->isLembaga())
+                        <a href="{{ route('muzaki-upz.massal.index') }}"
+                           class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all {{ str_starts_with($curRoute, 'muzaki-upz.massal') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-neutral-300 dark:hover:bg-neutral-800' }}">
+                            <i class="ti ti-file-spreadsheet text-base mr-1.5 align-middle"></i>
+                            Input Massal
+                        </a>
+                    @endif
                     <a href="{{ route('muzaki-upz.profil') }}"
                        class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all {{ $curRoute === 'muzaki-upz.profil' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-neutral-300 dark:hover:bg-neutral-800' }}">
                         <i class="ti ti-user text-base mr-1.5 align-middle"></i>
@@ -120,7 +117,7 @@
                                     {{ Auth::user()->name }}
                                 </span>
                                 <span class="block text-[10px] text-slate-500 dark:text-neutral-400 truncate max-w-[180px]">
-                                    {{ Auth::user()->muzaki?->npwz ?? 'Muzaki UPZ' }}
+                                    {{ Auth::user()->muzaki?->isLembaga() ? 'Lembaga / UPZ' : 'Perorangan' }} · {{ Auth::user()->muzaki?->npwz ?? 'Aktif' }}
                                 </span>
                             </div>
                             <i class="ti ti-chevron-down text-slate-400 text-xs hidden sm:block"></i>
@@ -183,10 +180,12 @@
                class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold {{ $curRoute === 'muzaki-upz.riwayat' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-700 dark:text-neutral-300' }}">
                 <i class="ti ti-receipt-2 text-lg"></i> Riwayat Kas Masuk
             </a>
-            <a href="{{ route('muzaki-upz.massal.index') }}"
-               class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold {{ str_starts_with($curRoute, 'muzaki-upz.massal') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-700 dark:text-neutral-300' }}">
-                <i class="ti ti-file-spreadsheet text-lg"></i> Input Massal
-            </a>
+            @if (Auth::user()->muzaki?->isLembaga())
+                <a href="{{ route('muzaki-upz.massal.index') }}"
+                   class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold {{ str_starts_with($curRoute, 'muzaki-upz.massal') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-700 dark:text-neutral-300' }}">
+                    <i class="ti ti-file-spreadsheet text-lg"></i> Input Massal
+                </a>
+            @endif
             <a href="{{ route('muzaki-upz.bayar') }}"
                class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold {{ $curRoute === 'muzaki-upz.bayar' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'text-slate-700 dark:text-neutral-300' }}">
                 <i class="ti ti-heart-handshake text-lg"></i> Bayar ZIS

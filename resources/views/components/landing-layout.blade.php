@@ -119,13 +119,21 @@
                             <a href="{{ route('muzaki-upz.dashboard') }}" class="px-4 py-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 text-sm font-bold transition-all flex items-center gap-1.5">
                                 <i class="ti ti-layout-dashboard text-base"></i> Portal Muzaki
                             </a>
+                        @elseif (Auth::user()->isMustahik())
+                            <a href="{{ route('portal-mustahik.dashboard') }}" class="px-4 py-2.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-sm font-bold transition-all flex items-center gap-1.5">
+                                <i class="ti ti-heart-handshake text-base"></i> Portal Mustahik
+                            </a>
                         @else
                             <a href="{{ route('dashboard') }}" class="px-4 py-2.5 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-sm font-medium transition-all">Dashboard</a>
                         @endif
                     @else
                         <a href="{{ route('muzaki-upz.login') }}" class="px-3.5 py-2 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
                             <i class="ti ti-user-check text-sm"></i>
-                            Portal Muzaki UPZ
+                            Portal Muzaki
+                        </a>
+                        <a href="{{ route('portal-mustahik.login') }}" class="px-3.5 py-2 rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
+                            <i class="ti ti-heart-handshake text-sm"></i>
+                            Portal Mustahik
                         </a>
                         <a href="{{ route('login') }}" class="px-3.5 py-2 rounded-full border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 text-slate-600 dark:text-neutral-300 hover:text-emerald-700 text-xs font-medium transition-all flex items-center gap-1">
                             <i class="ti ti-lock text-sm"></i>
@@ -187,12 +195,19 @@
                         <a href="{{ route('muzaki-upz.dashboard') }}" class="w-full text-center py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
                             <i class="ti ti-layout-dashboard text-base"></i> Portal Muzaki UPZ
                         </a>
+                    @elseif (Auth::user()->isMustahik())
+                        <a href="{{ route('portal-mustahik.dashboard') }}" class="w-full text-center py-2.5 bg-amber-500 text-slate-900 text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
+                            <i class="ti ti-heart-handshake text-base"></i> Portal Mustahik
+                        </a>
                     @else
                         <a href="{{ route('dashboard') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-2xl">Dashboard Admin</a>
                     @endif
                 @else
                     <a href="{{ route('muzaki-upz.login') }}" class="w-full text-center py-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
                         <i class="ti ti-user-check text-base"></i> Portal Muzaki UPZ
+                    </a>
+                    <a href="{{ route('portal-mustahik.login') }}" class="w-full text-center py-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm font-bold rounded-2xl flex items-center justify-center gap-1.5">
+                        <i class="ti ti-heart-handshake text-base"></i> Portal Mustahik
                     </a>
                     <a href="{{ route('login') }}" class="w-full text-center py-2.5 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 text-sm font-medium rounded-2xl">Login Amil</a>
                 @endauth

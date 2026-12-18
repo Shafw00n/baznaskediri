@@ -5,6 +5,8 @@ namespace App\Http\Controllers\MuzakiUpz;
 use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditService;
+use App\Support\PiiCrypto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,23 +42,35 @@ class AuthController extends Controller
 
         $loginValue = trim($validated['login']);
 
-        // Find the muzaki_upz user by email or by phone (linked muzaki.no_hp)
+        $phoneHash = PiiCrypto::hashPhone($loginValue);
+
+        // Find the muzaki_upz user by email or by phone (linked muzaki.no_hp_hash)
         $user = User::where('role', RoleEnum::MUZAKI_UPZ)
-            ->where(function ($query) use ($loginValue) {
-                $query->where('email', $loginValue)
-                    ->orWhereHas('muzaki', function ($q) use ($loginValue) {
-                        $q->where('no_hp', $loginValue);
+            ->where(function ($query) use ($loginValue, $phoneHash) {
+                $query->where('email', $loginValue);
+                if ($phoneHash !== null) {
+                    $query->orWhereHas('muzaki', function ($q) use ($phoneHash) {
+                        $q->where('no_hp_hash', $phoneHash);
                     });
+                }
             })
             ->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            app(AuditService::class)->logAuthEvent('login_failed', $user, $request, 'muzaki_upz', [
+                'reason' => 'invalid_credentials',
+            ]);
+
             return back()
                 ->withInput($request->only('login'))
                 ->withErrors(['login' => 'Email/No. HP atau password salah.']);
         }
 
         if (! $user->is_active) {
+            app(AuditService::class)->logAuthEvent('login_blocked_inactive', $user, $request, 'muzaki_upz', [
+                'reason' => 'account_inactive',
+            ]);
+
             return back()
                 ->withInput($request->only('login'))
                 ->withErrors(['login' => 'Akun Anda dinonaktifkan. Hubungi BAZNAS Kota Kediri.']);
@@ -64,6 +78,8 @@ class AuthController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+
+        app(AuditService::class)->logAuthEvent('login_success', $user, $request, 'muzaki_upz');
 
         return redirect()->intended(route('muzaki-upz.dashboard'));
     }

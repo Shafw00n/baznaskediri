@@ -11,18 +11,22 @@
                     Daftar Muzaki
                 </h1>
                 <div class="flex items-center gap-2">
-                    <a href="{{ route('muzakis.export', request()->query()) }}"
-                        class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        Export to Excel
-                    </a>
-                    <a href="{{ route('muzakis.export', array_merge(request()->query(), ['format' => 'pdf'])) }}"
-                        class="inline-flex items-center px-3.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        PDF
-                    </a>
-                    <a href="{{ route('muzakis.create') }}"
-                        class="inline-flex items-center px-4 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        Registrasi
-                    </a>
+                    @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::EXPORT_DATA))
+                        <a href="{{ route('muzakis.export', request()->query()) }}"
+                            class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            Export to Excel
+                        </a>
+                        <a href="{{ route('muzakis.export', array_merge(request()->query(), ['format' => 'pdf'])) }}"
+                            class="inline-flex items-center px-3.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            PDF
+                        </a>
+                    @endif
+                    @can('create', \App\Models\Muzaki::class)
+                        <a href="{{ route('muzakis.create') }}"
+                            class="inline-flex items-center px-4 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            Registrasi
+                        </a>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -49,14 +53,16 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2 flex-1">
                         {{-- Dropdown Action --}}
-                        <div class="relative w-40 shrink-0">
-                            <select id="actionSelect" onchange="handleAction(this.value)"
-                                class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
-                                <option value="">Action</option>
-                                <option value="import_excel">Import Excel</option>
-                                <option value="import">Import CSV</option>
-                            </select>
-                        </div>
+                        @can('create', \App\Models\Muzaki::class)
+                            <div class="relative w-40 shrink-0">
+                                <select id="actionSelect" onchange="handleAction(this.value)"
+                                    class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                                    <option value="">Action</option>
+                                    <option value="import_excel">Import Excel</option>
+                                    <option value="import">Import CSV</option>
+                                </select>
+                            </div>
+                        @endcan
 
                         {{-- Input Keyword --}}
                         <div class="relative flex-1">
@@ -222,11 +228,15 @@
                                     {{ optional($muzaki->created_at)->format('d/m/Y') }}
                                 </td>
                                 <td class="px-4 py-2.5 text-center whitespace-nowrap">
-                                    <a href="{{ route('donasis.create', ['muzaki_id' => $muzaki->id]) }}"
-                                        class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-[11px] font-semibold rounded shadow-sm transition-colors"
-                                        title="Catat pembayaran ZIS atas nama muzaki ini">
-                                        Catat ZIS
-                                    </a>
+                                    @can('create', \App\Models\Donasi::class)
+                                        <a href="{{ route('donasis.create', ['muzaki_id' => $muzaki->id]) }}"
+                                            class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-[11px] font-semibold rounded shadow-sm transition-colors"
+                                            title="Catat pembayaran ZIS atas nama muzaki ini">
+                                            Catat ZIS
+                                        </a>
+                                    @else
+                                        <span class="text-[11px] text-gray-400">Lihat</span>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

@@ -32,6 +32,10 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('muzaki-upz.dashboard', absolute: false));
         }
 
+        if ($request->user()?->isMustahik()) {
+            return redirect()->intended(route('portal-mustahik.dashboard', absolute: false));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

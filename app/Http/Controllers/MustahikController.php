@@ -9,13 +9,15 @@ use App\Enums\PermissionEnum;
 use App\Enums\StatusMustahikEnum;
 use App\Http\Requests\StoreMustahikRequest;
 use App\Http\Requests\UpdateMustahikRequest;
-use App\Services\CsvImportService;
 use App\Services\FileUploadService;
+use App\Services\MustahikImportService;
+use App\Services\MustahikSimbaExportWriter;
+use App\Services\MustahikTemplateWriter;
+use App\Support\PiiCrypto;
 use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 class MustahikController extends Controller
 {
@@ -48,20 +50,33 @@ class MustahikController extends Controller
 
         $keyword = $request->get('keyword') ?? $request->get('search');
         if (!empty($keyword)) {
-            $query->where(function ($q) use ($keyword) {
+            $idHash = PiiCrypto::hashId($keyword);
+            $phoneHash = PiiCrypto::hashPhone($keyword);
+            $emailHash = PiiCrypto::hashEmail($keyword);
+
+            $query->where(function ($q) use ($keyword, $idHash, $phoneHash, $emailHash) {
                 $q->where('nama', 'like', "%{$keyword}%")
-                  ->orWhere('nrm', 'like', "%{$keyword}%")
-                  ->orWhere('nik', 'like', "%{$keyword}%")
-                  ->orWhere('alamat', 'like', "%{$keyword}%")
                   ->orWhere('kelurahan', 'like', "%{$keyword}%")
                   ->orWhere('kecamatan', 'like', "%{$keyword}%");
+
+                if ($idHash !== null) {
+                    $q->orWhere('nrm_hash', $idHash)
+                      ->orWhere('nik_hash', $idHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
+                if ($emailHash !== null) {
+                    $q->orWhere('email_hash', $emailHash);
+                }
             });
         }
         
         $sort = in_array($request->get('sort'), ['nama', 'kategori', 'status', 'created_at', 'nrm', 'kelurahan'], true) ? $request->get('sort') : 'created_at';
+        $orderColumn = $sort === 'nrm' ? 'id' : $sort;
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
-        $mustahiks = $query->orderBy($sort, $direction)->paginate(15)->withQueryString();
+        $mustahiks = $query->orderBy($orderColumn, $direction)->paginate(15)->withQueryString();
 
         $kecamatanList = WilayahKediri::getKecamatanList();
         $wilayahData = WilayahKediri::DATA;
@@ -154,8 +169,7 @@ class MustahikController extends Controller
             'status' => ['required', Rule::enum(StatusMustahikEnum::class)],
             'kategori' => ['required', Rule::enum(KategoriMustahikEnum::class)],
             'desil' => ['required', 'integer', 'min:1', 'max:10'],
-            'program_ids' => ['nullable', 'array'],
-            'program_ids.*' => ['integer', 'exists:programs,id'],
+            'program_id' => ['nullable', 'integer', 'exists:programs,id'],
             'dokumen_sktm' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             'dokumen_ktp' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             'dokumen_kk' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
@@ -183,16 +197,20 @@ class MustahikController extends Controller
             'assessment_notes' => $validated['assessment_notes'] ?? null,
         ]);
 
-        if ($request->boolean('programs_submitted')) {
-            $mustahik->programs()->sync($validated['program_ids'] ?? []);
+        if ($request->boolean('program_submitted')) {
+            $mustahik->programs()->sync(! empty($validated['program_id']) ? [$validated['program_id']] : []);
         }
 
         return redirect()->route('mustahiks.show', $mustahik)
                          ->with('success', 'Assessment mustahik berhasil disimpan.');
     }
 
-    public function export(Request $request)
-    {
+    public function export(
+        Request $request,
+        MustahikSimbaExportWriter $simbaWriter,
+        MustahikTemplateWriter $lengkapWriter
+    ) {
+        $this->authorize('viewAny', Mustahik::class);
         abort_unless($request->user()->hasPermission(PermissionEnum::EXPORT_DATA), 403);
 
         $query = Mustahik::query();
@@ -214,36 +232,89 @@ class MustahikController extends Controller
 
         $keyword = $request->get('keyword') ?? $request->get('search');
         if (! empty($keyword)) {
-            $query->where(function ($q) use ($keyword) {
+            $idHash = PiiCrypto::hashId($keyword);
+            $phoneHash = PiiCrypto::hashPhone($keyword);
+
+            $query->where(function ($q) use ($keyword, $idHash, $phoneHash) {
                 $q->where('nama', 'like', "%{$keyword}%")
-                    ->orWhere('nrm', 'like', "%{$keyword}%")
-                    ->orWhere('nik', 'like', "%{$keyword}%")
-                    ->orWhere('alamat', 'like', "%{$keyword}%")
                     ->orWhere('kelurahan', 'like', "%{$keyword}%")
                     ->orWhere('kecamatan', 'like', "%{$keyword}%");
+
+                if ($idHash !== null) {
+                    $q->orWhere('nrm_hash', $idHash)
+                        ->orWhere('nik_hash', $idHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
             });
         }
 
-        $filename = 'mustahiks-' . now()->format('Ymd-His') . '.csv';
+        $format = (string) $request->get('format', 'simba');
 
-        return response()->streamDownload(function () use ($query) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, [
-                'ID', 'NRM', 'Nama', 'NIK', 'Jenis Kelamin', 'Kecamatan', 'Kelurahan',
-                'RT', 'RW', 'Kode Pos', 'Alamat', 'Kategori', 'Desil', 'Status',
-                'No. HP', 'Pekerjaan', 'Penanggung Jawab',
-            ]);
-            foreach ($query->get() as $m) {
+        if ($format === 'csv') {
+            $filename = 'mustahiks-'.now()->format('Ymd-His').'.csv';
+
+            return response()->streamDownload(function () use ($query) {
+                $handle = fopen('php://output', 'w');
+                fwrite($handle, "\xEF\xBB\xBF");
                 fputcsv($handle, [
-                    $m->id, $m->nrm, $m->nama, $m->nik, $m->jenis_kelamin,
-                    $m->kecamatan, $m->kelurahan, $m->rt, $m->rw, $m->kode_pos,
-                    $m->alamat, $m->kategori?->value, $m->desil,
-                    $m->status?->value, $m->no_hp, $m->pekerjaan, $m->penanggung_jawab,
+                    'ID', 'NRM', 'Nama', 'NIK', 'Jenis Kelamin', 'Kecamatan', 'Kelurahan',
+                    'RT', 'RW', 'Kode Pos', 'Alamat', 'Kategori', 'Desil', 'Status',
+                    'No. HP', 'Pekerjaan', 'Penanggung Jawab',
                 ]);
-            }
-            fclose($handle);
-        }, $filename);
+                foreach ($query->get() as $m) {
+                    fputcsv($handle, [
+                        $m->id, $m->nrm, $m->nama, $m->nik, $m->jenis_kelamin,
+                        $m->kecamatan, $m->kelurahan, $m->rt, $m->rw, $m->kode_pos,
+                        $m->alamat, $m->kategori?->value, $m->desil,
+                        $m->status?->value, $m->no_hp, $m->pekerjaan, $m->penanggung_jawab,
+                    ]);
+                }
+                fclose($handle);
+            }, $filename);
+        }
+
+        $records = $query->orderBy('nama')->get();
+
+        if ($format === 'xlsx_lengkap') {
+            $rows = $records->values()->map(fn (Mustahik $m, int $i) => [
+                'no' => $i + 1,
+                'nrm' => $m->nrm ?? '',
+                'nama' => $m->nama,
+                'nik' => $m->nik ?? '',
+                'jenis_kelamin' => $m->jenis_kelamin ?? '',
+                'tempat_lahir' => $m->tempat_lahir ?? '',
+                'tanggal_lahir' => $m->tanggal_lahir?->format('d/m/Y') ?? '',
+                'alamat' => $m->alamat ?? '',
+                'rt' => $m->rt ?? '',
+                'rw' => $m->rw ?? '',
+                'kelurahan' => $m->kelurahan ?? '',
+                'kecamatan' => $m->kecamatan ?? '',
+                'kode_pos' => $m->kode_pos ?? '',
+                'no_hp' => $m->no_hp ?? '',
+                'email' => $m->email ?? '',
+                'kategori' => $m->kategori?->value ?? '',
+                'desil' => $m->desil ?? '',
+                'status' => $m->status?->value ?? '',
+                'pekerjaan' => $m->pekerjaan ?? '',
+                'penanggung_jawab' => $m->penanggung_jawab ?? '',
+                'keterangan' => $m->keterangan ?? '',
+                'tgl_registrasi' => $m->created_at?->format('d/m/Y') ?? '',
+            ]);
+
+            return response($lengkapWriter->build($rows), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="mustahik-lengkap-'.now()->format('Ymd-His').'.xlsx"',
+            ]);
+        }
+
+        $filename = MustahikSimbaExportWriter::FILE_PREFIX.now()->format('Ymd-His').'.xlsx';
+
+        return response($simbaWriter->build($records), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     /**
@@ -265,10 +336,13 @@ class MustahikController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', "%{$search}%")
-                  ->orWhere('nrm', 'like', "%{$search}%")
-                  ->orWhere('nik', 'like', "%{$search}%");
+            $idHash = PiiCrypto::hashId($search);
+            $query->where(function ($q) use ($search, $idHash) {
+                $q->where('nama', 'like', "%{$search}%");
+                if ($idHash !== null) {
+                    $q->orWhere('nrm_hash', $idHash)
+                      ->orWhere('nik_hash', $idHash);
+                }
             });
         }
 
@@ -301,109 +375,156 @@ class MustahikController extends Controller
     }
 
     /**
-     * Show CSV upload form.
+     * Tampilkan halaman import & migrasi data Mustahik (Excel .xlsx / CSV).
      */
     public function migrateForm()
     {
         $this->authorize('create', Mustahik::class);
 
-        $valid = [];
-        $invalidRows = [];
-
-        return view('mustahiks.migrate', compact('valid', 'invalidRows'));
+        return view('mustahiks.migrate', [
+            'preview' => null,
+        ]);
     }
 
     /**
-     * Preview: parse CSV, validate rows, report errors.
+     * Unduh template resmi Excel (.xlsx) untuk migrasi data Mustahik.
      */
-    public function migratePreview(Request $request, CsvImportService $csv)
+    public function migrateTemplate(MustahikTemplateWriter $templateWriter)
     {
         $this->authorize('create', Mustahik::class);
 
-        $request->validate([
-            'csv_file' => 'required|file|mimes:csv,txt|max:2048',
+        $binary = $templateWriter->build();
+
+        return response()->streamDownload(
+            function () use ($binary) {
+                echo $binary;
+            },
+            MustahikTemplateWriter::FILE_NAME,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
+    /**
+     * Pratinjau & validasi file Excel (.xlsx) atau CSV Mustahik sebelum diimpor.
+     * Mendukung file export mentah SIMBA (otomatis memecah alamat gabungan RT/RW/Kel/Kec).
+     */
+    public function migratePreview(Request $request, MustahikImportService $importService)
+    {
+        $this->authorize('create', Mustahik::class);
+
+        $field = $request->hasFile('csv_file') && ! $request->hasFile('excel_file')
+            ? 'csv_file'
+            : 'excel_file';
+
+        $validated = $request->validate([
+            $field => ['required', 'file', 'extensions:xlsx,csv,txt', 'max:5120'],
+            'default_kategori' => ['nullable', Rule::enum(KategoriMustahikEnum::class)],
+        ], [
+            $field.'.required' => 'Pilih file Excel (.xlsx) atau CSV mustahik terlebih dahulu.',
+            $field.'.extensions' => 'Format file wajib .xlsx (sesuai template / SIMBA) atau .csv.',
+            $field.'.max' => 'Ukuran file maksimal 5 MB.',
         ]);
 
-        $rows = $csv->parse($request->file('csv_file'));
-
-        if ($rows->isEmpty()) {
-            return back()->withErrors(['csv_file' => 'File CSV kosong atau format header tidak sesuai.']);
+        try {
+            $preview = $importService->parseAndStage(
+                $request->file($field),
+                MustahikImportService::SESSION_KEY,
+                $validated['default_kategori'] ?? null
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([$field => $e->getMessage()])->withInput();
         }
 
-        $valid = [];
-        $invalidRows = [];
-        $seenNik = [];
-
-        foreach ($rows as $index => $row) {
-            $line = $index + 2;
-            $rules = [
-                'nama' => ['required', 'string', 'max:255'],
-                'kategori' => ['required', Rule::enum(KategoriMustahikEnum::class)],
-                'status' => ['nullable', Rule::enum(StatusMustahikEnum::class)],
-                'desil' => ['nullable', 'integer', 'min:1', 'max:10'],
-                'no_hp' => ['nullable', 'string', 'max:20'],
-                'email' => ['nullable', 'email', 'max:255'],
-                'nik' => ['nullable', 'digits:16'],
-            ];
-
-            $v = Validator::make($row, $rules);
-            $rowErrors = $v->errors()->all();
-
-            if ($row['nik'] ?? null) {
-                if (Mustahik::withTrashed()->where('nik', $row['nik'])->exists() || in_array($row['nik'], $seenNik, true)) {
-                    $rowErrors[] = 'NIK sudah terdaftar (baris lain atau database).';
-                } else {
-                    $seenNik[] = $row['nik'];
-                }
-            }
-
-            if ($rowErrors) {
-                $invalidRows[$line] = ['row' => $row, 'messages' => $rowErrors];
-            } else {
-                $valid[] = $row;
-            }
-        }
-
-        session(['mustahik_migrate_rows' => $valid]);
-
-        return view('mustahiks.migrate', compact('valid', 'invalidRows'));
+        return view('mustahiks.migrate', [
+            'preview' => $preview,
+        ]);
     }
 
     /**
-     * Import validated rows stored in session.
+     * Konversi file export SIMBA mentah (alamat gabungan + Telepon/Handphone)
+     * menjadi file Excel (.xlsx) siap isi sesuai Format Migrasi Mustahik.
      */
-    public function migrateImport(Request $request)
+    public function migrateConvert(
+        Request $request,
+        MustahikImportService $importService,
+        MustahikTemplateWriter $templateWriter
+    ) {
+        $this->authorize('create', Mustahik::class);
+
+        $field = $request->hasFile('csv_file') && ! $request->hasFile('excel_file')
+            ? 'csv_file'
+            : 'excel_file';
+
+        $validated = $request->validate([
+            $field => ['required', 'file', 'extensions:xlsx,csv,txt', 'max:5120'],
+            'default_kategori' => ['nullable', Rule::enum(KategoriMustahikEnum::class)],
+        ], [
+            $field.'.required' => 'Pilih file Excel (.xlsx) atau CSV dari SIMBA terlebih dahulu.',
+            $field.'.extensions' => 'Format file wajib .xlsx atau .csv.',
+            $field.'.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        try {
+            $parsed = $importService->parse(
+                $request->file($field),
+                allowEmptyKategori: true,
+                defaultKategori: $validated['default_kategori'] ?? null
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([$field => $e->getMessage()])->withInput();
+        }
+
+        $binary = $templateWriter->build($parsed['rows']);
+
+        return response()->streamDownload(
+            function () use ($binary) {
+                echo $binary;
+            },
+            MustahikTemplateWriter::CONVERTED_FILE_NAME,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
+    /**
+     * Simpan baris valid terpilih dari pratinjau migrasi ke database.
+     */
+    public function migrateImport(Request $request, MustahikImportService $importService)
     {
         $this->authorize('create', Mustahik::class);
 
-        $rows = session()->pull('mustahik_migrate_rows', []);
+        $validated = $request->validate([
+            'selected' => ['nullable', 'array'],
+            'selected.*' => ['integer'],
+            'selected_json' => ['nullable', 'string'],
+        ]);
 
-        if (empty($rows)) {
-            return back()->withErrors(['csv_file' => 'Tidak ada data valid untuk diimpor.']);
+        $selectedRows = $importService->extractSelectedRowNumbers(
+            $validated['selected'] ?? null,
+            $validated['selected_json'] ?? null
+        );
+
+        if ($selectedRows === []) {
+            return back()->withErrors(['selected' => 'Centang minimal satu baris valid untuk diimpor.']);
         }
 
-        $imported = DB::transaction(function () use ($rows) {
-            $count = 0;
-            foreach ($rows as $row) {
-                Mustahik::create([
-                    'nama' => $row['nama'],
-                    'kategori' => $row['kategori'],
-                    'status' => $row['status'] ?: StatusMustahikEnum::AKTIF->value,
-                    'desil' => $row['desil'] !== '' ? $row['desil'] : null,
-                    'alamat' => $row['alamat'] ?? null,
-                    'no_hp' => $row['no_hp'] ?? null,
-                    'email' => $row['email'] ?? null,
-                    'nik' => $row['nik'] ?? null,
-                    'keterangan' => $row['keterangan'] ?? null,
-                ]);
-                $count++;
-            }
+        try {
+            $result = $importService->commitStaged($selectedRows);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['selected' => $e->getMessage()]);
+        }
 
-            return $count;
-        });
+        if ($result === null) {
+            return redirect()->route('mustahiks.migrate')
+                ->withErrors(['excel_file' => 'Sesi pratinjau sudah berakhir. Silakan unggah ulang file Anda.']);
+        }
+
+        $message = 'Berhasil mengimpor ' . number_format($result['imported'], 0, ',', '.') . ' data mustahik.';
+        if ($result['skipped'] > 0) {
+            $message .= ' ' . $result['skipped'] . ' baris dilewati karena NIK/NRM sudah terdaftar.';
+        }
 
         return redirect()->route('mustahiks.index')
-            ->with('success', $imported . ' mustahik berhasil diimpor.');
+            ->with('success', $message);
     }
 
     /**

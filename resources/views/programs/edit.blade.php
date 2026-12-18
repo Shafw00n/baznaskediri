@@ -47,9 +47,58 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Informasi Lebih Lanjut (Tampil Saat Program Diklik)</label>
-                    <textarea name="informasi_lengkap" rows="6" placeholder="Jelaskan tujuan, sasaran penerima, persyaratan dokumen, dan mekanisme program..."
+                    <textarea name="informasi_lengkap" rows="4" placeholder="Jelaskan tujuan, sasaran penerima, persyaratan dokumen, dan mekanisme program..."
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">{{ old('informasi_lengkap', $program->informasi_lengkap) }}</textarea>
                     @error('informasi_lengkap')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Ketentuan Penerima (1 baris per poin)</label>
+                        <textarea name="ketentuan" rows="4" placeholder="1. Warga Kota Kediri&#10;2. Tergolong asnaf miskin"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">{{ old('ketentuan', $program->ketentuan) }}</textarea>
+                        @error('ketentuan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Persyaratan Berkas (1 baris per poin)</label>
+                        <textarea name="persyaratan" rows="4" placeholder="1. Surat Permohonan&#10;2. KTP & KK&#10;3. SKTM Kelurahan..."
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm">{{ old('persyaratan', $program->persyaratan) }}</textarea>
+                        @error('persyaratan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                        <label class="inline-flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox" name="is_recurring" value="1"
+                                @checked(old('is_recurring', $program->is_recurring))
+                                class="mt-0.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>
+                                <span class="block text-sm font-semibold text-gray-800">Program Berkelanjutan Bulanan (Fakir)</span>
+                                <span class="block text-xs text-gray-500">Dikecualikan dari batasan maksimal 1 permohonan per tahun.</span>
+                            </span>
+                        </label>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Nominal Referensi / Bulan (opsional)</label>
+                            <input type="number" name="nominal_referensi" min="0" step="1000"
+                                value="{{ old('nominal_referensi', $program->nominal_referensi) }}" placeholder="Mis. 200000"
+                                class="block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-2">Dokumen Tambahan Wajib Selain Surat Permohonan, KTP, KK &amp; SKTM:</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            @foreach (\App\Models\Program::EXTRA_DOC_OPTIONS as $docKey => $docLabel)
+                                <label class="inline-flex items-start gap-2 p-2.5 rounded-lg bg-white border border-gray-200 text-xs text-gray-700 cursor-pointer">
+                                    <input type="checkbox" name="dokumen_tambahan[]" value="{{ $docKey }}"
+                                        @checked(in_array($docKey, old('dokumen_tambahan', $program->dokumen_tambahan ?? []), true))
+                                        class="mt-0.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                    <span>{{ $docLabel }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">

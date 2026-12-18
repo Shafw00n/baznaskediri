@@ -169,6 +169,8 @@
                         <x-input-label for="sumber_dana" :value="__('Sumber Dana')" />
                         <select id="sumber_dana" name="sumber_dana" class="border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm w-full" required>
                             <option value="zakat" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'zakat' ? 'selected' : '' }}>Zakat</option>
+                            <option value="ist" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'ist' ? 'selected' : '' }}>Infak Sedekah Terikat (IST)</option>
+                            <option value="istt" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'istt' ? 'selected' : '' }}>Infak Sedekah Tidak Terikat (ISTT)</option>
                             <option value="infaq" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'infaq' ? 'selected' : '' }}>Infaq</option>
                             <option value="sedekah" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'sedekah' ? 'selected' : '' }}>Sedekah</option>
                             <option value="lainnya" {{ old('sumber_dana', $penyaluran->sumber_dana) == 'lainnya' ? 'selected' : '' }}>Lainnya</option>

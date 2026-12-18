@@ -433,7 +433,7 @@ class MustahikKediriSeeder extends Seeder
         foreach ($mustahikData as $data) {
             $kodePos = WilayahKediri::getKodePosByKelurahan($data['kelurahan']);
 
-            $mustahik = Mustahik::withTrashed()->where('nik', $data['nik'])->first();
+            $mustahik = Mustahik::withTrashed()->whereNik($data['nik'])->first();
 
             $payload = [
                 'nama' => $data['nama'],

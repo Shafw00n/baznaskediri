@@ -9,6 +9,7 @@ use App\Enums\RoleEnum;
 use App\Models\Donasi;
 use App\Models\Muzaki;
 use App\Models\User;
+use App\Support\PiiCrypto;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -20,25 +21,25 @@ class MuzakiUpzSeeder extends Seeder
     public function run(): void
     {
         // 1. Buat data Muzaki UPZ
-        $muzaki = Muzaki::updateOrCreate(
-            ['email' => 'muzaki.upz@gmail.com'],
-            [
-                'nama' => 'Drs. H. Ahmad Fauzi, M.Pd',
-                'npwz' => '357130010000088',
-                'jenis' => JenisMuzakiEnum::INDIVIDU,
-                'nik' => '3571011203850001',
-                'nip' => '198503122010011002',
-                'npwp' => '123456789012345',
-                'no_hp' => '081234567890',
-                'alamat' => 'Jl. Dhoho No. 45, Semampir, Kota Kediri',
-                'alamat_rumah' => 'Jl. Dhoho No. 45, Semampir, Kota Kediri',
-                'lembaga_instansi' => 'Dinas Pendidikan Kota Kediri (UPZ)',
-                'tempat_lahir' => 'Kediri',
-                'tanggal_lahir' => '1985-03-12',
-                'jenis_kelamin' => 'L',
-                'is_active' => true,
-            ]
-        );
+        $muzaki = Muzaki::whereEmail('muzaki.upz@gmail.com')->first() ?? new Muzaki();
+        $muzaki->fill([
+            'email' => 'muzaki.upz@gmail.com',
+            'nama' => 'Drs. H. Ahmad Fauzi, M.Pd',
+            'npwz' => '357130010000088',
+            'jenis' => JenisMuzakiEnum::INDIVIDU,
+            'nik' => '3571011203850001',
+            'nip' => '198503122010011002',
+            'npwp' => '123456789012345',
+            'no_hp' => '081234567890',
+            'alamat' => 'Jl. Dhoho No. 45, Semampir, Kota Kediri',
+            'alamat_rumah' => 'Jl. Dhoho No. 45, Semampir, Kota Kediri',
+            'lembaga_instansi' => 'Dinas Pendidikan Kota Kediri (UPZ)',
+            'tempat_lahir' => 'Kediri',
+            'tanggal_lahir' => '1985-03-12',
+            'jenis_kelamin' => 'L',
+            'is_active' => true,
+        ]);
+        $muzaki->save();
 
         // 2. Buat akun User Muzaki UPZ
         $user = User::updateOrCreate(

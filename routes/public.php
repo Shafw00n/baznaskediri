@@ -12,7 +12,8 @@ Route::prefix('public')->name('public.')->group(function () {
     Route::post('bayar-zis', [BayarZisController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('bayar-zis.store');
-    Route::get('bayar-zis/sukses/{donasi}', [BayarZisController::class, 'success'])
+    Route::get('bayar-zis/sukses/{donasi}/{token}', [BayarZisController::class, 'success'])
+        ->where('token', '[a-f0-9]{40}')
         ->name('bayar-zis.success');
 
     // ─── Pendaftaran Registrasi Mandiri ─────────────────────────────

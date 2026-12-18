@@ -4,7 +4,7 @@ use App\Http\Controllers\Transaksi\KasKeluarController;
 use App\Http\Controllers\Transaksi\KasMasukController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified'])
+Route::middleware(['auth', 'verified', 'amil'])
     ->prefix('transaksi')
     ->name('transaksi.')
     ->group(function () {

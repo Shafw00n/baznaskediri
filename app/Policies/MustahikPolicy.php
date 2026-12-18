@@ -30,7 +30,7 @@ class MustahikPolicy
 
     public function delete(User $user, Mustahik $mustahik): bool
     {
-        return $user->isAdmin() && $user->hasPermission(PermissionEnum::DELETE_MUSTAHIK);
+        return $user->hasPermission(PermissionEnum::DELETE_MUSTAHIK);
     }
 
     public function restore(User $user, Mustahik $mustahik): bool

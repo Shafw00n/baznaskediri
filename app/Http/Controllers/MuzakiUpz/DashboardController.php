@@ -13,8 +13,11 @@ use App\Models\LandingPageSetting;
 use App\Models\Muzaki;
 use App\Models\User;
 use App\Notifications\DonasiPendingNotification;
+use App\Rules\UniqueEncrypted;
+use App\Services\AccountSecurityService;
 use App\Services\FileUploadService;
 use App\Services\MidtransService;
+use App\Support\PiiCrypto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,8 +46,18 @@ class DashboardController extends Controller
         }
 
         // Fallback jika belum terlink di column
-        $muzaki = Muzaki::where('email', $user->email)
-            ->orWhere('no_hp', $user->email)
+        $emailHash = PiiCrypto::hashEmail($user->email);
+        $phoneHash = PiiCrypto::hashPhone($user->email);
+
+        $muzaki = Muzaki::query()
+            ->where(function ($q) use ($emailHash, $phoneHash) {
+                if ($emailHash !== null) {
+                    $q->where('email_hash', $emailHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
+            })
             ->first();
 
         if ($muzaki && ! $user->muzaki_id) {
@@ -174,21 +187,6 @@ class DashboardController extends Controller
     }
 
     /**
-     * Detail / Cetak Kuitansi Bukti Setor ZIS
-     */
-    public function kuitansi(Donasi $donasi): View
-    {
-        $muzaki = $this->getMuzaki();
-
-        abort_if(! $muzaki || $donasi->muzaki_id !== $muzaki->id, 403, 'Anda tidak berhak mengakses kuitansi ini.');
-
-        $donasi->load('muzaki');
-        $settings = LandingPageSetting::allAsArray();
-
-        return view('muzaki-upz.kuitansi', compact('donasi', 'settings'));
-    }
-
-    /**
      * Halaman Bayar ZIS khusus Muzaki UPZ
      */
     public function bayar(): View
@@ -247,6 +245,10 @@ class DashboardController extends Controller
         $muzaki = $this->getMuzaki();
         abort_if(! $muzaki, 400, 'Data Muzaki Anda tidak ditemukan.');
 
+        if (! $muzaki->isLembaga()) {
+            $request->merge(['untuk' => 'diri', 'npwz' => null, 'nama' => null]);
+        }
+
         $validated = $request->validate([
             'untuk' => 'required|in:diri,lain',
             'npwz' => ['nullable', 'required_if:untuk,lain', 'numeric', 'digits_between:6,30'],
@@ -269,6 +271,7 @@ class DashboardController extends Controller
             'jumlah.min' => 'Nominal minimal pembayaran adalah Rp 5.000.',
             'tanggal.required' => 'Tanggal transaksi wajib diisi.',
             'metode.required' => 'Pilih metode pembayaran.',
+            'catatan.max' => 'Catatan / doa maksimal 500 karakter.',
             'bukti_file.required' => 'Bukti pembayaran wajib dilampirkan untuk transfer, QRIS, dan tunai (JPG, PNG, atau PDF).',
         ]);
 
@@ -345,7 +348,7 @@ class DashboardController extends Controller
      */
     private function resolvePenyumbang(string $npwz, string $nama, Muzaki $upzMuzaki): Muzaki
     {
-        return Muzaki::where('npwz', $npwz)->first() ?? Muzaki::create([
+        return Muzaki::whereNpwz($npwz)->first() ?? Muzaki::create([
             'npwz' => $npwz,
             'nama' => Str::limit($nama, 255, ''),
             'jenis' => JenisMuzakiEnum::INDIVIDU,
@@ -367,7 +370,7 @@ class DashboardController extends Controller
     /**
      * Update Profil Muzaki UPZ
      */
-    public function updateProfil(Request $request): RedirectResponse
+    public function updateProfil(Request $request, AccountSecurityService $accountSecurity): RedirectResponse
     {
         $user = Auth::user();
         $muzaki = $this->getMuzaki();
@@ -379,7 +382,7 @@ class DashboardController extends Controller
                 'email',
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
-                Rule::unique('muzakis', 'email')->ignore($muzaki?->id),
+                new UniqueEncrypted('muzakis', 'email_hash', PiiCrypto::TYPE_EMAIL, ignoreId: $muzaki?->id, message: 'Email sudah digunakan akun lain.'),
             ],
             'no_hp' => 'required|string|max:20',
             'alamat_rumah' => 'required|string|max:1000',
@@ -387,7 +390,7 @@ class DashboardController extends Controller
             'nip' => 'nullable|string|max:30',
             'npwp' => 'nullable|string|max:25',
             'current_password' => 'nullable|required_with:password|string',
-            'password' => 'nullable|string|min:6|confirmed',
+            'password' => 'nullable|string|min:8|confirmed',
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -396,14 +399,27 @@ class DashboardController extends Controller
             'no_hp.required' => 'Nomor HP wajib diisi.',
             'alamat_rumah.required' => 'Alamat rumah wajib diisi.',
             'current_password.required_with' => 'Password saat ini wajib diisi jika ingin mengubah password.',
-            'password.min' => 'Password baru minimal 6 karakter.',
+            'password.min' => 'Password baru minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
         ]);
 
-        if (! empty($validated['password'])) {
-            if (! Hash::check($validated['current_password'], $user->password)) {
-                return back()->withErrors(['current_password' => 'Password saat ini tidak sesuai.']);
+        $emailChanged = mb_strtolower(trim($validated['email'])) !== mb_strtolower(trim((string) $user->email));
+        $passwordChanged = ! empty($validated['password']);
+
+        if ($emailChanged || $passwordChanged) {
+            $currentPassword = (string) ($validated['current_password'] ?? '');
+            if ($currentPassword === '' || ! Hash::check($currentPassword, $user->password)) {
+                return back()
+                    ->withInput($request->except(['current_password', 'password', 'password_confirmation']))
+                    ->withErrors([
+                        'current_password' => $emailChanged && ! $passwordChanged
+                            ? 'Kata sandi saat ini wajib diisi dan sesuai untuk mengganti email akun.'
+                            : 'Kata sandi saat ini tidak sesuai.',
+                    ]);
             }
+        }
+
+        if ($passwordChanged) {
             $user->password = Hash::make($validated['password']);
             $user->must_change_password = false;
         }
@@ -411,6 +427,10 @@ class DashboardController extends Controller
         $user->name = $validated['nama'];
         $user->email = $validated['email'];
         $user->save();
+
+        if ($emailChanged || $passwordChanged) {
+            $accountSecurity->rotateSessionAfterCredentialChange($user, $request);
+        }
 
         if ($muzaki) {
             $muzaki->update([

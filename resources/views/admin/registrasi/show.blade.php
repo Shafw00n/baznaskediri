@@ -52,7 +52,7 @@
                         </dd>
                     </div>
                     @foreach ($registration->data as $key => $value)
-                        @if ($key === 'nama_daftar' || $key === 'password_hash' || $value === null || $value === '')
+                        @if (in_array($key, ['nama_daftar', 'password_hash', 'dokumen'], true) || $value === null || $value === '' || is_array($value))
                             @continue
                         @endif
                         <div>
@@ -88,6 +88,34 @@
                         </div>
                     @endif
                 </dl>
+
+                @php
+                    $regDocs = is_array($registration->data['dokumen'] ?? null) ? $registration->data['dokumen'] : [];
+                    $docLabels = [
+                        'ktp' => 'Foto / Scan KTP',
+                        'kk' => 'Foto / Scan Kartu Keluarga (KK)',
+                        'sktm' => 'Scan Surat Keterangan Tidak Mampu (SKTM)',
+                    ];
+                @endphp
+                <div class="mt-6 pt-5 border-t border-gray-100">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Dokumen Pembuktian</h3>
+                    @if ($regDocs !== [])
+                        <div class="grid sm:grid-cols-3 gap-3">
+                            @foreach ($docLabels as $docKey => $docTitle)
+                                @if (! empty($regDocs[$docKey]))
+                                    <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('file.download', now()->addMinutes(60), ['path' => $regDocs[$docKey]]) }}"
+                                       target="_blank"
+                                       class="flex items-center justify-between gap-2 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 transition-colors">
+                                        <span class="text-xs font-semibold text-emerald-900">{{ $docTitle }}</span>
+                                        <span class="text-xs font-bold text-emerald-700 shrink-0">Lihat / Unduh &rarr;</span>
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-xs text-gray-400">Belum ada dokumen KTP / KK / SKTM terlampir pada pendaftaran ini.</p>
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -98,29 +126,71 @@
             </div>
             <div class="p-6">
                 @if ($registration->status->value === \App\Enums\StatusRegistrasiEnum::PENDING_VERIFIKASI->value)
-                    <form method="POST" action="{{ route('verifikasi.registrasi.verify', $registration) }}"
-                          onsubmit="return confirm('Yakin dengan keputusan ini?')">
+                    @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::VERIFY_REGISTRASI))
+                    <form id="verifikasi-registrasi-form" method="POST" action="{{ route('verifikasi.registrasi.verify', $registration) }}">
                         @csrf
                         <div class="space-y-3 mb-4">
-                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                                 <input type="radio" name="decision" value="approved" checked
-                                    class="text-emerald-600 focus:ring-emerald-500">
-                                <span class="font-semibold text-emerald-700">Terima & aktifkan</span>
+                                    class="text-emerald-600 focus:ring-emerald-500"
+                                    onchange="document.getElementById('alasan-tolak').disabled = true; document.getElementById('alasan-tolak').value = '';">
+                                <span class="font-semibold text-emerald-700">Terima &amp; aktifkan</span>
                             </label>
-                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                                 <input type="radio" name="decision" value="rejected"
                                     class="text-red-600 focus:ring-red-500"
-                                    onclick="document.getElementById('alasan-tolak').disabled = false">
+                                    onchange="document.getElementById('alasan-tolak').disabled = false; document.getElementById('alasan-tolak').focus();">
                                 <span class="font-semibold text-red-700">Tolak</span>
                             </label>
                         </div>
                         <textarea id="alasan-tolak" name="alasan_tolak" rows="3" placeholder="Alasan penolakan (wajib jika ditolak)" disabled
-                            class="w-full border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm text-sm mb-4"></textarea>
-                        <button type="submit"
+                            class="w-full border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 rounded-md shadow-sm text-sm mb-4 disabled:bg-gray-100 disabled:text-gray-400"></textarea>
+                        <button type="button" id="btn-simpan-keputusan"
                             class="w-full px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg transition-colors">
                             Simpan Keputusan
                         </button>
                     </form>
+
+                    <script>
+                        document.getElementById('btn-simpan-keputusan')?.addEventListener('click', function () {
+                            const form = document.getElementById('verifikasi-registrasi-form');
+                            const decision = form.querySelector('input[name="decision"]:checked')?.value || 'approved';
+                            const alasanEl = document.getElementById('alasan-tolak');
+                            const isApprove = decision === 'approved';
+
+                            if (!isApprove && !alasanEl.value.trim()) {
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Alasan Penolakan Wajib Diisi',
+                                    text: 'Silakan tuliskan alasan penolakan sebelum menyimpan keputusan.',
+                                    confirmButtonText: 'Mengerti',
+                                    confirmButtonColor: '#047857',
+                                });
+                                return;
+                            }
+
+                            Swal.fire({
+                                icon: isApprove ? 'question' : 'warning',
+                                title: isApprove ? 'Terima & Aktifkan Pendaftaran?' : 'Tolak Pendaftaran?',
+                                text: isApprove
+                                    ? 'Data pendaftar {{ addslashes($registration->data['nama_daftar'] ?? $registration->kode) }} akan diaktifkan dalam sistem.'
+                                    : 'Pendaftaran {{ addslashes($registration->data['nama_daftar'] ?? $registration->kode) }} akan ditandai ditolak.',
+                                showCancelButton: true,
+                                confirmButtonText: isApprove ? 'Ya, Terima & Aktifkan' : 'Ya, Tolak',
+                                cancelButtonText: 'Batal',
+                                confirmButtonColor: isApprove ? '#047857' : '#dc2626',
+                                cancelButtonColor: '#64748b',
+                                reverseButtons: true,
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    form.submit();
+                                }
+                            });
+                        });
+                    </script>
+                    @else
+                        <p class="text-sm text-gray-500">Anda memiliki hak akses lihat saja (diperlukan izin Verifikasi Registrasi untuk menyetujui atau menolak pendaftaran ini).</p>
+                    @endif
                 @else
                     <p class="text-sm text-gray-500">Pendaftaran ini sudah diproses
                         {{ $registration->verified_at?->translatedFormat('d F Y, H:i') }}.</p>

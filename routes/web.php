@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\AmilController;
+use App\Http\Controllers\Admin\AmilOperasionalController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\HibahOperasionalController;
 use App\Http\Controllers\Admin\KasMasukBatchController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\PermohonanController;
@@ -51,11 +54,14 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
 Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->group(function () {
-    Route::bind('user', fn (string $value) => \App\Models\User::withTrashed()->find($value));
-
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Seluruh area admin/backoffice: wajib login DAN role Amil (superadmin/admin/staff).
+Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::class])->group(function () {
+    Route::bind('user', fn (string $value) => \App\Models\User::withTrashed()->find($value));
 
     Route::get('muzakis/export', [MuzakiController::class, 'export'])->name('muzakis.export');
     Route::get('muzakis/import', [MuzakiController::class, 'importForm'])->name('muzakis.import');
@@ -68,7 +74,9 @@ Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->gro
 
     Route::get('mustahiks/export', [MustahikController::class, 'export'])->name('mustahiks.export');
     Route::get('mustahiks/by-kelurahan', [MustahikController::class, 'byKelurahan'])->name('mustahiks.by-kelurahan');
+    Route::get('mustahiks/migrate/template', [MustahikController::class, 'migrateTemplate'])->name('mustahiks.migrate.template');
     Route::get('mustahiks/migrate', [MustahikController::class, 'migrateForm'])->name('mustahiks.migrate');
+    Route::post('mustahiks/migrate/convert', [MustahikController::class, 'migrateConvert'])->name('mustahiks.migrate.convert');
     Route::post('mustahiks/migrate/preview', [MustahikController::class, 'migratePreview'])->name('mustahiks.migrate.preview');
     Route::post('mustahiks/migrate/import', [MustahikController::class, 'migrateImport'])->name('mustahiks.migrate.import');
     Route::get('mustahiks/{mustahik}/assessment', [MustahikController::class, 'assessmentForm'])
@@ -78,6 +86,10 @@ Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->gro
     Route::resource('mustahiks', MustahikController::class);
 
     Route::get('donasis/export', [DonasiController::class, 'export'])->name('donasis.export');
+    Route::get('donasis/import/template', [DonasiController::class, 'importTemplate'])->name('donasis.import.template');
+    Route::get('donasis/import', [DonasiController::class, 'importForm'])->name('donasis.import');
+    Route::post('donasis/import/preview', [DonasiController::class, 'importPreview'])->name('donasis.import.preview');
+    Route::post('donasis/import/commit', [DonasiController::class, 'importCommit'])->name('donasis.import.commit');
     Route::resource('donasis', DonasiController::class);
 
     // ─── Verifikasi Batch Kas Masuk (Input Massal Muzaki UPZ) ─────────────────
@@ -94,6 +106,11 @@ Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->gro
         ->middleware('signed')
         ->name('file.download');
     Route::get('penyalurans/export', [PenyaluranController::class, 'export'])->name('penyalurans.export');
+    Route::get('penyalurans/migrate/template', [PenyaluranController::class, 'migrateTemplate'])->name('penyalurans.migrate.template');
+    Route::get('penyalurans/migrate', [PenyaluranController::class, 'migrateForm'])->name('penyalurans.migrate');
+    Route::post('penyalurans/migrate/convert', [PenyaluranController::class, 'migrateConvert'])->name('penyalurans.migrate.convert');
+    Route::post('penyalurans/migrate/preview', [PenyaluranController::class, 'migratePreview'])->name('penyalurans.migrate.preview');
+    Route::post('penyalurans/migrate/import', [PenyaluranController::class, 'migrateImport'])->name('penyalurans.migrate.import');
     Route::resource('penyalurans', PenyaluranController::class);
     Route::resource('programs', ProgramController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
 
@@ -133,6 +150,41 @@ Route::middleware(['auth', \App\Http\Middleware\PreventBackHistory::class])->gro
     // ─── Landing Page CMS ─────────────────────────────────────────────────────
     Route::get('admin/landing-cms', [LandingCmsController::class, 'index'])->name('landing-cms.index');
     Route::post('admin/landing-cms', [LandingCmsController::class, 'update'])->name('landing-cms.update');
+
+    // ─── Audit Log (Khusus Superadmin) ────────────────────────────────────────
+    Route::get('admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
+    Route::get('admin/audit-logs/export', [AuditLogController::class, 'export'])->name('admin.audit-logs.export');
+
+    // ─── Amil Operasional & Hibah/APBD Operasional (Diatur via RBAC) ──────────
+    Route::prefix('admin')->name('admin.')->group(function (): void {
+        Route::prefix('amil-operasional')->name('amil-operasional.')->group(function (): void {
+            Route::get('/', [AmilOperasionalController::class, 'index'])->name('index');
+            Route::get('/create', [AmilOperasionalController::class, 'create'])->name('create');
+            Route::post('/', [AmilOperasionalController::class, 'store'])->name('store');
+            Route::get('/export', [AmilOperasionalController::class, 'export'])->name('export');
+            Route::get('/template', [AmilOperasionalController::class, 'template'])->name('template');
+            Route::get('/import', [AmilOperasionalController::class, 'importForm'])->name('import');
+            Route::post('/import/preview', [AmilOperasionalController::class, 'importPreview'])->name('import.preview');
+            Route::post('/import/commit', [AmilOperasionalController::class, 'importCommit'])->name('import.commit');
+            Route::get('/{amilOperasional}/edit', [AmilOperasionalController::class, 'edit'])->name('edit');
+            Route::put('/{amilOperasional}', [AmilOperasionalController::class, 'update'])->name('update');
+            Route::delete('/{amilOperasional}', [AmilOperasionalController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('hibah-operasional')->name('hibah-operasional.')->group(function (): void {
+            Route::get('/', [HibahOperasionalController::class, 'index'])->name('index');
+            Route::get('/create', [HibahOperasionalController::class, 'create'])->name('create');
+            Route::post('/', [HibahOperasionalController::class, 'store'])->name('store');
+            Route::get('/export', [HibahOperasionalController::class, 'export'])->name('export');
+            Route::get('/template', [HibahOperasionalController::class, 'template'])->name('template');
+            Route::get('/import', [HibahOperasionalController::class, 'importForm'])->name('import');
+            Route::post('/import/preview', [HibahOperasionalController::class, 'importPreview'])->name('import.preview');
+            Route::post('/import/commit', [HibahOperasionalController::class, 'importCommit'])->name('import.commit');
+            Route::get('/{hibahOperasional}/edit', [HibahOperasionalController::class, 'edit'])->name('edit');
+            Route::put('/{hibahOperasional}', [HibahOperasionalController::class, 'update'])->name('update');
+            Route::delete('/{hibahOperasional}', [HibahOperasionalController::class, 'destroy'])->name('destroy');
+        });
+    });
 });
 
 require __DIR__.'/auth.php';
@@ -142,3 +194,5 @@ require __DIR__.'/transaksi.php';
 require __DIR__.'/public.php';
 
 require __DIR__.'/muzaki-upz.php';
+
+require __DIR__.'/portal-mustahik.php';

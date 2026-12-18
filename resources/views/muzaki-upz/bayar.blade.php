@@ -29,6 +29,12 @@
             </span>
         </div>
 
+        @if (session('error'))
+            <div class="mb-6 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-2xl text-xs font-semibold">
+                <i class="ti ti-alert-triangle mr-1.5"></i>{{ session('error') }}
+            </div>
+        @endif
+
         @if ($errors->any())
             <div class="mb-6 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-2xl text-xs space-y-1">
                 <span class="font-bold">Mohon perbaiki isian berikut:</span>
@@ -47,52 +53,56 @@
             @csrf
 
             {{-- 1. Atas Nama --}}
-            <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-2.5">
-                    1. Setoran Atas Nama <span class="text-red-500">*</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="flex items-center gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-all border-slate-200 dark:border-neutral-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 dark:has-[:checked]:bg-emerald-950/40">
-                        <input type="radio" name="untuk" value="diri" x-model="untuk"
-                               {{ old('untuk', 'diri') === 'diri' ? 'checked' : '' }}
-                               class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
-                        <div>
-                            <span class="block font-bold text-xs text-slate-800 dark:text-white">Diri Sendiri</span>
-                            <span class="block text-[10px] text-slate-400">{{ $muzaki?->nama ?? $user->name }}</span>
-                        </div>
+            @if ($muzaki?->isLembaga())
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-2.5">
+                        1. Setoran Atas Nama <span class="text-red-500">*</span>
                     </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-center gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-all border-slate-200 dark:border-neutral-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 dark:has-[:checked]:bg-emerald-950/40">
+                            <input type="radio" name="untuk" value="diri" x-model="untuk"
+                                   {{ old('untuk', 'diri') === 'diri' ? 'checked' : '' }}
+                                   class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                            <div>
+                                <span class="block font-bold text-xs text-slate-800 dark:text-white">Lembaga Sendiri</span>
+                                <span class="block text-[10px] text-slate-400">{{ $muzaki?->nama ?? $user->name }}</span>
+                            </div>
+                        </label>
 
-                    <label class="flex items-center gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-all border-slate-200 dark:border-neutral-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 dark:has-[:checked]:bg-emerald-950/40">
-                        <input type="radio" name="untuk" value="lain" x-model="untuk"
-                               {{ old('untuk') === 'lain' ? 'checked' : '' }}
-                               class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                        <label class="flex items-center gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-all border-slate-200 dark:border-neutral-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 dark:has-[:checked]:bg-emerald-950/40">
+                            <input type="radio" name="untuk" value="lain" x-model="untuk"
+                                   {{ old('untuk') === 'lain' ? 'checked' : '' }}
+                                   class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                            <div>
+                                <span class="block font-bold text-xs text-slate-800 dark:text-white">Anggota / Muzaki Lain</span>
+                                <span class="block text-[10px] text-slate-400">Isi NPWZ &amp; nama penyumbang</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div x-show="untuk === 'lain'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
                         <div>
-                            <span class="block font-bold text-xs text-slate-800 dark:text-white">Muzaki Lain</span>
-                            <span class="block text-[10px] text-slate-400">Isi NPWZ &amp; nama penyumbang</span>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
+                                NPWZ Muzaki <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" name="npwz" value="{{ old('npwz') }}" inputmode="numeric" maxlength="30"
+                                   placeholder="Ketik NPWZ muzaki di sini" :required="untuk === 'lain'"
+                                   class="w-full px-3 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs font-mono outline-none">
+                            <span class="text-[10px] text-slate-400 mt-1 block">Angka 6-30 digit. NPWZ baru otomatis dibuatkan data muzaki.</span>
                         </div>
-                    </label>
-                </div>
-
-                <div x-show="untuk === 'lain'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                            NPWZ Muzaki <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" name="npwz" value="{{ old('npwz') }}" inputmode="numeric" maxlength="30"
-                               placeholder="Ketik NPWZ muzaki di sini" :required="untuk === 'lain'"
-                               class="w-full px-3 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs font-mono outline-none">
-                        <span class="text-[10px] text-slate-400 mt-1 block">Angka 6-30 digit. NPWZ baru otomatis dibuatkan data muzaki.</span>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                            Nama Penyumbang <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" name="nama" value="{{ old('nama') }}" maxlength="255"
-                               placeholder="Contoh: Ahmad Fauzi / Masjid Al-Ikhlas" :required="untuk === 'lain'"
-                               class="w-full px-3 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
+                                Nama Penyumbang <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" name="nama" value="{{ old('nama') }}" maxlength="255"
+                                   placeholder="Contoh: Ahmad Fauzi / Masjid Al-Ikhlas" :required="untuk === 'lain'"
+                                   class="w-full px-3 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                        </div>
                     </div>
                 </div>
-            </div>
+            @else
+                <input type="hidden" name="untuk" value="diri">
+            @endif
 
             {{-- 2. Pilihan Jenis ZIS --}}
             <div>
@@ -170,8 +180,8 @@
                         <input type="radio" name="metode" value="transfer" x-model="metode" {{ old('metode', 'transfer') === 'transfer' ? 'checked' : '' }}
                                class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
                         <div>
-                            <span class="block font-bold text-xs text-slate-800 dark:text-white">Transfer Bank (BSI)</span>
-                            <span class="block text-[10px] text-slate-400">777-888-9990</span>
+                            <span class="block font-bold text-xs text-slate-800 dark:text-white">Transfer Bank</span>
+                            <span class="block text-[10px] text-slate-400">Bank Jatim &amp; Jatim Syariah</span>
                         </div>
                     </label>
 
@@ -202,6 +212,40 @@
                         </div>
                     </label>
                 </div>
+
+                <div x-show="metode === 'transfer'" x-cloak class="mt-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                    <span class="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-2.5">
+                        <i class="ti ti-building-bank mr-1"></i> Rekening Resmi BAZNAS Kota Kediri:
+                    </span>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div class="p-3 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-100 dark:border-neutral-800">
+                            <span class="text-[11px] text-slate-500 block">Bank Jatim</span>
+                            <span class="font-mono font-black text-slate-900 dark:text-white text-sm">0062200855</span>
+                            <span class="text-[10px] text-slate-400 block">a.n. BAZNAS KOTA KEDIRI</span>
+                        </div>
+                        <div class="p-3 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-100 dark:border-neutral-800">
+                            <span class="text-[11px] text-slate-500 block">Bank Jatim Syariah</span>
+                            <span class="font-mono font-black text-slate-900 dark:text-white text-sm">6112010017</span>
+                            <span class="text-[10px] text-slate-400 block">a.n. BAZNAS KOTA KEDIRI</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="metode === 'qris'" x-cloak class="mt-4 p-4 rounded-2xl bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 text-center">
+                    <span class="text-xs font-bold text-slate-700 dark:text-neutral-200 block mb-2">QRIS BAZNAS KOTA KEDIRI</span>
+                    <div class="w-full max-w-md mx-auto bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm" style="max-width: 26rem;">
+                        <a href="{{ asset('img/qris-baznas.webp') }}" target="_blank" rel="noopener noreferrer" title="Klik untuk memperbesar QRIS">
+                            <img src="{{ asset('img/qris-baznas.webp') }}"
+                                alt="QRIS BAZNAS Kota Kediri - NMID ID2020038150104"
+                                class="w-full h-auto rounded-xl object-contain"
+                                loading="lazy">
+                        </a>
+                        <span class="block text-[11px] font-bold text-slate-700 mt-1.5">NMID: ID2020038150104</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-neutral-400 mt-2">
+                        Pastikan merchant tertera <strong class="text-slate-700 dark:text-neutral-200">BAZNAS KOTA KEDIRI</strong> lalu unggah bukti transfer QRIS di bawah.
+                    </p>
+                </div>
             </div>
 
             {{-- 5. Unggah Bukti Transfer & Catatan --}}
@@ -215,12 +259,21 @@
                     <span class="text-[10px] text-slate-400 mt-1 block">JPG, PNG, atau PDF max 3MB — dipakai admin untuk verifikasi</span>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                        Catatan / Doa / Pengkhususan
-                    </label>
-                    <textarea name="catatan" rows="2" placeholder="Contoh: Zakat Maal atas nama keluarga tahun 1447 H"
+                <div x-data="{ count: @js(mb_strlen((string) old('catatan', ''))) }">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider">
+                            Catatan / Doa / Pengkhususan
+                        </label>
+                        <span class="text-[11px] font-medium"
+                              :class="count >= 450 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400 dark:text-neutral-500'">
+                            <span x-text="count"></span>/500
+                        </span>
+                    </div>
+                    <textarea name="catatan" rows="2" maxlength="500"
+                              @input="count = $event.target.value.length"
+                              placeholder="Contoh: Zakat Maal atas nama keluarga tahun 1447 H"
                               class="w-full px-3 py-2 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">{{ old('catatan') }}</textarea>
+                    <span class="text-[10px] text-slate-400 mt-1 block">Opsional, maksimal 500 karakter.</span>
                 </div>
             </div>
 

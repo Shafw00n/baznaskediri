@@ -20,7 +20,7 @@ class MuzakiPolicy
 
     public function create(User $user): bool
     {
-        return true; // Allow for now - test data persistence
+        return $user->hasPermission(PermissionEnum::CREATE_MUZAKI);
     }
 
     public function update(User $user, Muzaki $muzaki): bool

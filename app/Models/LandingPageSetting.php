@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Model;
 
 class LandingPageSetting extends Model
 {
+    use HasAuditLog;
+
     protected $table = 'landing_page_settings';
 
     protected $fillable = [
@@ -51,7 +54,10 @@ class LandingPageSetting extends Model
      */
     public static function set(string $key, mixed $value): void
     {
-        static::where('key', $key)->update(['value' => $value]);
+        $setting = static::where('key', $key)->first();
+        if ($setting && $setting->value !== $value) {
+            $setting->update(['value' => $value]);
+        }
     }
 
     /**
@@ -59,8 +65,17 @@ class LandingPageSetting extends Model
      */
     public static function batchUpdate(array $data): void
     {
+        if ($data === []) {
+            return;
+        }
+
+        $settings = static::whereIn('key', array_keys($data))->get()->keyBy('key');
+
         foreach ($data as $key => $value) {
-            static::where('key', $key)->update(['value' => $value]);
+            $setting = $settings->get($key);
+            if ($setting && $setting->value !== $value) {
+                $setting->update(['value' => $value]);
+            }
         }
     }
 }

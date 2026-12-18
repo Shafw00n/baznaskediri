@@ -7,10 +7,10 @@
     {{-- ═══════════════════════════════════════════════════════════════
          HERO — MUSTAHIK
     ═══════════════════════════════════════════════════════════════ --}}
-    <section class="relative min-h-[100dvh] flex items-center pb-40 lg:pb-48 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
+    <section class="relative min-h-[calc(100dvh-7rem)] flex items-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark opacity-60"></div>
 
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 w-full">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div class="text-white space-y-6 reveal">
                     <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold uppercase tracking-widest">
@@ -22,11 +22,16 @@
                     <p class="text-emerald-100 text-lg leading-relaxed">
                         {{ $settings['mustahik_hero_sub'] ?? '' }}
                     </p>
-                    <div class="flex flex-wrap gap-4 pt-2">
-                        <a href="{{ route('public.registrasi.pilih') }}"
-                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-emerald-800 font-bold rounded-2xl shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
-                            <i class="ti ti-file-text text-xl"></i>
-                            Daftar Mustahik
+                    <div class="flex flex-wrap gap-3.5 pt-2">
+                        <a href="{{ route('portal-mustahik.register') }}"
+                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold rounded-2xl shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
+                            <i class="ti ti-user-plus text-xl"></i>
+                            Daftar Akun Mustahik
+                        </a>
+                        <a href="{{ route('portal-mustahik.login') }}"
+                           class="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-emerald-800 hover:bg-emerald-50 font-bold rounded-2xl shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
+                            <i class="ti ti-layout-dashboard text-xl"></i>
+                            Masuk Portal Mustahik
                         </a>
                         @if(!empty($settings['contact_whatsapp']))
                         <a href="https://wa.me/{{ $settings['contact_whatsapp'] }}" target="_blank"
@@ -38,30 +43,48 @@
                     </div>
                 </div>
 
-                {{-- Cek status pendaftaran widget --}}
+                {{-- Panduan Singkat Pengajuan Bantuan --}}
                 <div class="reveal" style="transition-delay:0.15s">
-                    {{-- TODO: ganti dengan foto asli penyaluran bantuan BAZNAS Kota Kediri (1600x900) --}}
-                    <img src="{{ str_starts_with($settings['mustahik_photo'] ?? '', 'http') ? $settings['mustahik_photo'] : asset($settings['mustahik_photo'] ?? 'https://picsum.photos/seed/baznas-mustahik/800/600') }}" alt="Penyaluran bantuan BAZNAS Kota Kediri kepada mustahik" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
-                    <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-8">
-                        <h3 class="text-white font-bold text-lg mb-5 flex items-center gap-2">
-                            <i class="ti ti-search text-xl text-emerald-300"></i>
-                            Cek Status Pendaftaran
+                    <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-6 sm:p-8 text-white">
+                        <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2">
+                            <i class="ti ti-list-check text-xl text-emerald-300"></i>
+                            Panduan Singkat Pengajuan Bantuan
                         </h3>
-                        <form action="{{ route('public.registrasi.track', ['kode' => '__REF__']) }}" method="GET"
-                              onsubmit="this.action = this.action.replace('__REF__', document.getElementById('refnum').value); return true;"
-                              class="space-y-4">
-                            <div>
-                                <label class="block text-emerald-100 text-xs font-semibold uppercase tracking-wider mb-2">Kode Pendaftaran</label>
-                                <input id="refnum" type="text" placeholder="Contoh: REG-20260815-XXXXXXXX"
-                                       class="w-full px-4 py-3 bg-white/15 backdrop-blur-sm border border-white/30 focus:border-white/60 rounded-xl text-white placeholder-emerald-200/60 text-sm font-mono outline-none transition-all focus:ring-2 focus:ring-white/20">
-                            </div>
-                            <button type="submit"
-                                    class="w-full py-3 bg-white text-emerald-800 font-bold text-sm rounded-xl hover:bg-emerald-50 transition-all">
-                                Cek Status
-                            </button>
-                        </form>
-                        <div class="mt-4 pt-4 border-t border-white/15">
-                            <p class="text-emerald-200 text-xs">Kode pendaftaran dikirimkan ke email/WhatsApp Anda saat mendaftar.</p>
+                        <ol class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <span class="w-7 h-7 rounded-full bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <div>
+                                    <span class="block font-bold text-sm text-white">Buat / Masuk Portal Mustahik</span>
+                                    <span class="block text-xs text-emerald-100/90 mt-0.5 leading-relaxed">Daftar akun pribadi warga Kota Kediri menggunakan NIK agar seluruh proses terpantau.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-7 h-7 rounded-full bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <div>
+                                    <span class="block font-bold text-sm text-white">Lengkapi Berkas Wajib</span>
+                                    <span class="block text-xs text-emerald-100/90 mt-0.5 leading-relaxed">Siapkan Surat Permohonan, KTP, KK, SKTM Kelurahan, Lampiran Desil terbaru, dan foto bukti kondisi.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-7 h-7 rounded-full bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <div>
+                                    <span class="block font-bold text-sm text-white">Pilih 1 Program Bantuan</span>
+                                    <span class="block text-xs text-emerald-100/90 mt-0.5 leading-relaxed">1 mustahik maksimal 1 permohonan per tahun (dikecualikan untuk Bantuan Bulanan Fakir).</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-7 h-7 rounded-full bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <div>
+                                    <span class="block font-bold text-sm text-white">Pantau Status di Dashboard</span>
+                                    <span class="block text-xs text-emerald-100/90 mt-0.5 leading-relaxed">Perkembangan verifikasi hingga penyaluran dana dapat dipantau langsung dari akun Anda.</span>
+                                </div>
+                            </li>
+                        </ol>
+                        <div class="mt-5 pt-4 border-t border-white/15 flex items-center justify-between gap-2 text-xs text-emerald-200">
+                            <span>Yayasan / Lembaga Sosial?</span>
+                            <a href="{{ route('public.registrasi.pilih') }}" class="font-bold text-amber-300 hover:text-amber-200 underline">
+                                Daftar Lembaga &rarr;
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -89,7 +112,7 @@
                     ['name' => 'Riqab', 'arabic' => 'الرقاب', 'desc' => 'Memerdekakan budak atau korban perbudakan modern (trafficking, eksploitasi).', 'color' => 'emerald'],
                     ['name' => 'Gharim', 'arabic' => 'الغارمين', 'desc' => 'Orang yang berhutang untuk keperluan yang dibolehkan syariat dan tidak mampu membayarnya.', 'color' => 'cyan'],
                     ['name' => 'Fi Sabilillah', 'arabic' => 'في سبيل الله', 'desc' => 'Orang yang berjuang di jalan Allah. Termasuk pendidikan, dakwah, dan kegiatan sosial.', 'color' => 'blue'],
-                    ['name' => 'Ibnu Sabil', 'arabic' => 'ابن السبيل', 'desc' => 'Musafir atau orang yang sedang dalam perjalanan yang kehabisan bekal dan membutuhkan pertolongan.', 'color' => 'violet'],
+                    ['name' => 'Ibnu Sabil', 'arabic' => 'ابن السبيل', 'desc' => 'Musafir yang kehabisan bekal saat berada di Kota Kediri. Tidak melalui formulir online — wajib hubungi WhatsApp resmi BAZNAS Kota Kediri untuk penanganan khusus.', 'color' => 'violet'],
                 ];
                 $aCls = [
                     'rose'     => 'bg-slate-50 dark:bg-neutral-900 hover:bg-rose-50 dark:hover:bg-rose-900/40 hover:border-rose-200 dark:hover:border-rose-800 text-rose-600 dark:text-rose-400',
@@ -113,6 +136,32 @@
                     <p class="text-slate-500 dark:text-neutral-400 text-xs leading-relaxed">{{ $item['desc'] }}</p>
                 </div>
                 @endforeach
+            </div>
+
+            {{-- Layanan Khusus Ibnu Sabil --}}
+            <div class="reveal mt-8 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                        <i class="ti ti-map-pin-share text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-neutral-100">
+                            Penanganan Khusus Ibnu Sabil (Musafir di Kota Kediri)
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-neutral-300 mt-1 leading-relaxed">
+                            Formulir online &amp; Portal Mustahik dikhususkan bagi warga Kota Kediri (non-Ibnu Sabil). Apabila Anda merupakan musafir (<strong>Ibnu Sabil</strong>) yang saat ini sedang berada di <strong>Kota Kediri</strong> (bukan daerah lain) dan kehabisan bekal, silakan hubungi petugas kami langsung melalui WhatsApp resmi untuk asesmen khusus.
+                        </p>
+                    </div>
+                </div>
+                @if(!empty($settings['contact_whatsapp']))
+                    <a href="https://wa.me/{{ $settings['contact_whatsapp'] }}?text={{ urlencode('Assalamualaikum, saya musafir (Ibnu Sabil) yang saat ini sedang berada di Kota Kediri dan membutuhkan penanganan bantuan BAZNAS Kota Kediri.') }}"
+                       target="_blank"
+                       class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                        <i class="ti ti-brand-whatsapp text-lg"></i>
+                        <span>Chat WhatsApp Resmi</span>
+                    </a>
+                @endif
+            </div>
             </div>
         </div>
     </section>
@@ -172,10 +221,10 @@
 
             @php
                 $steps = [
-                    ['num' => '01', 'title' => 'Siapkan Dokumen', 'desc' => 'Siapkan semua dokumen yang diperlukan: KTP, KK, SKTM dari Kelurahan, dan surat permohonan.', 'icon' => 'file-text', 'color' => 'teal'],
-                    ['num' => '02', 'title' => 'Isi Form Online', 'desc' => 'Isi formulir permohonan secara online atau datang langsung ke kantor BAZNAS Kota Kediri.', 'icon' => 'clipboard-text', 'color' => 'blue'],
-                    ['num' => '03', 'title' => 'Upload Dokumen', 'desc' => 'Upload scan atau foto dokumen pendukung yang jelas dan terbaca melalui form online.', 'icon' => 'upload', 'color' => 'violet'],
-                    ['num' => '04', 'title' => 'Verifikasi Tim', 'desc' => 'Tim BAZNAS akan melakukan verifikasi dan mungkin kunjungan lapangan untuk validasi data.', 'icon' => 'shield-check', 'color' => 'emerald'],
+                    ['num' => '01', 'title' => 'Siapkan Dokumen', 'desc' => 'Siapkan KTP, KK, SKTM Kelurahan, lampiran data Desil terbaru, foto kondisi, serta surat permohonan (khusus warga Kota Kediri, non-Ibnu Sabil).', 'icon' => 'file-text', 'color' => 'teal'],
+                    ['num' => '02', 'title' => 'Daftar Portal Mustahik', 'desc' => 'Buat akun di Portal Mustahik secara online (khusus Ibnu Sabil di Kota Kediri langsung hubungi WhatsApp resmi BAZNAS).', 'icon' => 'clipboard-text', 'color' => 'blue'],
+                    ['num' => '03', 'title' => 'Ajukan & Upload Berkas', 'desc' => 'Pilih program bantuan, isi nominal permohonan (maks. 1x per tahun kecuali Fakir bulanan), lalu unggah seluruh berkas wajib.', 'icon' => 'upload', 'color' => 'violet'],
+                    ['num' => '04', 'title' => 'Verifikasi & Survei', 'desc' => 'Pantau hasil verifikasi dan jadwal survei tim BAZNAS Kota Kediri secara real-time melalui Dashboard Portal Mustahik.', 'icon' => 'shield-check', 'color' => 'emerald'],
                 ];
                 $sCls = [
                     'teal'    => 'bg-teal-600 shadow-teal-600/25',
@@ -210,9 +259,18 @@
                 <h2 class="font-display font-extrabold text-3xl lg:text-4xl text-slate-900 dark:text-neutral-100">Program Bantuan Tersedia</h2>
                 <p class="mt-3 text-slate-600 dark:text-neutral-400 text-base max-w-xl mx-auto">Pilih program bantuan yang sesuai dengan kebutuhan Anda</p>
             </div>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            @php
+                $progCount = $programs->count();
+                $progGridClass = match (true) {
+                    $progCount === 1 => 'max-w-md mx-auto',
+                    $progCount === 2 => 'sm:grid-cols-2 max-w-4xl mx-auto',
+                    $progCount % 4 === 0 || $progCount >= 7 => 'sm:grid-cols-2 lg:grid-cols-4',
+                    default => 'sm:grid-cols-2 lg:grid-cols-3',
+                };
+            @endphp
+            <div class="grid {{ $progGridClass }} gap-6">
                 @foreach($programs as $i => $program)
-                <div class="reveal bg-white dark:bg-neutral-900 rounded-2xl border border-emerald-200 dark:border-emerald-800 hover:border-emerald-400 hover:shadow-lg transition-all p-6 group" style="transition-delay:{{ $i * 0.07 }}s">
+                <div class="reveal bg-white dark:bg-neutral-900 rounded-2xl border border-emerald-200 dark:border-emerald-800 hover:border-emerald-400 hover:shadow-lg transition-all p-6 group flex flex-col" style="transition-delay:{{ $i * 0.07 }}s">
                     <div class="w-10 h-10 mb-4 flex items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/40 group-hover:bg-emerald-200 transition-colors">
                         <i class="ti ti-heart-handshake text-xl text-emerald-700 dark:text-emerald-400"></i>
                     </div>
@@ -220,8 +278,13 @@
                     @if($program->deskripsi)
                     <p class="text-slate-500 dark:text-neutral-400 text-sm leading-relaxed line-clamp-3 mb-4">{{ $program->deskripsi }}</p>
                     @endif
-                    <a href="{{ route('public.registrasi.pilih') }}"
-                       class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 text-xs font-semibold transition-all group-hover:gap-2">
+                    @php
+                        $programDaftarUrl = (auth()->check() && auth()->user()->role === \App\Enums\RoleEnum::MUSTAHIK)
+                            ? route('portal-mustahik.ajukan', ['program_id' => $program->id])
+                            : route('portal-mustahik.register');
+                    @endphp
+                    <a href="{{ $programDaftarUrl }}"
+                       class="mt-auto pt-3 inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 text-xs font-semibold transition-all group-hover:gap-2">
                         Daftar untuk Program Ini
                         <i class="ti ti-arrow-right text-sm"></i>
                     </a>

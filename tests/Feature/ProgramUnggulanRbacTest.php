@@ -101,12 +101,15 @@ class ProgramUnggulanRbacTest extends TestCase
             'status' => 'aktif',
         ]);
 
-        // Keduanya hanya boleh melihat daftar
+        // Staf tanpa izin VIEW_PROGRAMS ditolak mengakses daftar program; Admin & staf berizin VIEW_PROGRAMS boleh melihat
+        $staffViewer = $this->staff([PermissionEnum::VIEW_PROGRAMS->value]);
+
+        $this->actingAs($staff)->get(route('programs.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('programs.index'))->assertStatus(200);
-        $this->actingAs($staff)->get(route('programs.index'))->assertStatus(200);
+        $this->actingAs($staffViewer)->get(route('programs.index'))->assertStatus(200);
 
         // Tidak boleh create/edit/update/delete tanpa izin RBAC dari Superadmin
-        foreach ([$admin, $staff] as $actor) {
+        foreach ([$admin, $staff, $staffViewer] as $actor) {
             $this->actingAs($actor)->post(route('programs.store'), [
                 'nama' => 'Ilegal Program',
                 'status' => 'aktif',

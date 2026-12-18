@@ -8,6 +8,18 @@
 /* Alpine.js cloak — WAJIB ada agar x-cloak bekerja */
 [x-cloak] { display: none !important; }
 
+/* Keseragaman penuh Plus Jakarta Sans di seluruh elemen form, tombol, modal, & angka sejajar */
+@layer base {
+    html, body, input, select, textarea, button, .swal2-popup, .swal2-title, .swal2-html-container {
+        font-family: theme('fontFamily.sans');
+    }
+}
+
+.font-mono {
+    font-family: theme('fontFamily.sans');
+    font-variant-numeric: tabular-nums;
+}
+
 /* Sidebar desktop: animasi width saat collapse/expand */
 .sidebar-desktop {
     width: 18rem; /* 288px = w-72 */

@@ -55,7 +55,7 @@
                             <span class="shrink-0 w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">1</span>
                             <div>
                                 <p class="text-sm font-bold text-slate-800 dark:text-white">Unduh template Excel</p>
-                                <p class="text-xs text-slate-500 dark:text-neutral-400">Kolom: No, tgl_transaksi, NPWZ, nama, zakat, zakat fitrah, ist, istt, dskl, fidyah, Keterangan, Periode.</p>
+                                <p class="text-xs text-slate-500 dark:text-neutral-400">Kolom: No, tgl_transaksi, NPWZ (opsional), nama, NIK (opsional), No HP (opsional), zakat, zakat fitrah, ist, istt, dskl, fidyah, Keterangan, Periode.</p>
                                 <a href="{{ route('muzaki-upz.massal.template') }}"
                                    class="inline-flex items-center gap-2 mt-2 px-4 py-2 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
                                     <i class="ti ti-download text-base"></i> Download Template Excel
@@ -67,9 +67,9 @@
                             <div>
                                 <p class="text-sm font-bold text-slate-800 dark:text-white">Isi satu baris per penyumbang</p>
                                 <p class="text-xs text-slate-500 dark:text-neutral-400">
-                                    Tulis tanggal format <span class="font-mono font-semibold">1/10/2026</span> (hari/bulan/tahun).
-                                    Isi hanya kolom nominal yang sesuai — kolom lain boleh kosong. NPWZ yang belum terdaftar
-                                    akan otomatis dibuatkan data muzakinya.
+                                    Tulis tanggal format <span class="font-mono font-semibold">01/10/2026</span> (kolom <span class="font-mono">tgl_transaksi</span>, <span class="font-mono">NPWZ</span>, <span class="font-mono">NIK</span>, <span class="font-mono">No HP</span>, dan <span class="font-mono">Periode</span> sudah diformat <strong>Text</strong> di template).
+                                    Isi hanya kolom nominal yang sesuai — kolom lain boleh kosong. Bagi anggota/pegawai muslim baru yang belum punya NPWZ,
+                                    kosongkan kolom NPWZ (lengkapi NIK/No HP bila ada) — sistem otomatis mendaftarkan anggota &amp; menerbitkan NPWZ baru.
                                 </p>
                             </div>
                         </li>
@@ -96,11 +96,12 @@
 
                     <form method="POST" action="{{ route('muzaki-upz.massal.preview') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
+                <input type="hidden" name="selected_json" :value="JSON.stringify(Object.keys(selection).filter(k => selection[k]))">
                         <input type="file" name="file" accept=".xlsx" required
                                class="w-full text-xs text-slate-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 dark:file:bg-emerald-950/60 dark:file:text-emerald-300">
 
                         <p class="text-[10px] text-slate-400">
-                            Format <span class="font-mono font-semibold">.xlsx</span> hasil template, maksimal 5 MB, maksimal 1.000 baris.
+                            Format <span class="font-mono font-semibold">.xlsx</span> hasil template, maksimal 5 MB, maksimal 5.000 baris.
                         </p>
 
                         <button type="submit"
@@ -162,6 +163,7 @@
                       selectAll(checked) { Object.keys(this.totals).forEach(k => this.selection[k] = checked) }
                   }'>
                 @csrf
+                <input type="hidden" name="selected_json" :value="JSON.stringify(Object.keys(selection).filter(k => selection[k]))">
 
                 <div class="bg-white dark:bg-neutral-800 rounded-3xl border border-slate-200 dark:border-neutral-700 shadow-sm overflow-hidden">
                     <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-neutral-700 flex items-center justify-between flex-wrap gap-3">
@@ -198,24 +200,22 @@
                                     @endphp
                                     <tr class="{{ $rowValid ? '' : 'bg-red-50/60 dark:bg-red-950/20' }}">
                                         <td class="px-3 py-3 text-center align-top">
-                                            <input type="checkbox" name="selected[]" value="{{ $row['row_number'] }}"
+                                            <input type="checkbox" value="{{ $row['row_number'] }}"
                                                    x-model="selection['{{ $row['row_number'] }}']"
                                                    @disabled(! $rowValid)
                                                    class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-30">
                                         </td>
                                         <td class="px-3 py-3 align-top font-mono text-slate-400">{{ $row['row_number'] }}</td>
                                         <td class="px-3 py-3 align-top">
-                                            <span class="font-mono font-semibold text-slate-700 dark:text-neutral-200">{{ $row['npwz'] ?: '-' }}</span>
-                                            @if ($row['npwz'] !== '')
-                                                @if ($row['npwz_known'])
-                                                    <span class="block mt-1 inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                        {{ $row['muzaki_nama'] }}
-                                                    </span>
-                                                @else
-                                                    <span class="block mt-1 inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
-                                                        Baru — dibuat otomatis
-                                                    </span>
-                                                @endif
+                                            <span class="font-mono font-semibold text-slate-700 dark:text-neutral-200">{{ $row['npwz'] ?: ($row['muzaki_npwz'] ?? 'Otomatis') }}</span>
+                                            @if ($row['npwz_known'])
+                                                <span class="block mt-1 inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                    Terdaftar: {{ $row['muzaki_nama'] }}
+                                                </span>
+                                            @else
+                                                <span class="block mt-1 inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                                                    {{ ($row['npwz'] ?? '') === '' ? 'Anggota baru — NPWZ otomatis' : 'NPWZ baru — dibuat otomatis' }}
+                                                </span>
                                             @endif
                                         </td>
                                         <td class="px-3 py-3 align-top font-semibold text-slate-700 dark:text-neutral-200">{{ $row['nama'] ?: '-' }}</td>

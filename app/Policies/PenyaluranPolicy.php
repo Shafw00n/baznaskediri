@@ -40,7 +40,7 @@ class PenyaluranPolicy
 
     public function delete(User $user, Penyaluran $penyaluran): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(PermissionEnum::DELETE_PENYALURAN);
     }
 
     public function restore(User $user, Penyaluran $penyaluran): bool

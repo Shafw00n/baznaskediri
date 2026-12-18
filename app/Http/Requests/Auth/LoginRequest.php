@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,12 +47,41 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            $attemptedUser = User::where('email', trim((string) $this->input('email')))->first();
+            app(AuditService::class)->logAuthEvent('login_failed', $attemptedUser, $this, 'utama', [
+                'reason' => 'invalid_credentials',
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
 
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if ($user && ! $user->is_active) {
+            Auth::guard('web')->logout();
+
+            if ($this->hasSession()) {
+                $this->session()->invalidate();
+                $this->session()->regenerateToken();
+            }
+
+            RateLimiter::hit($this->throttleKey());
+
+            app(AuditService::class)->logAuthEvent('login_blocked_inactive', $user, $this, 'utama', [
+                'reason' => 'account_inactive',
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda dinonaktifkan. Hubungi BAZNAS Kota Kediri.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
+
+        app(AuditService::class)->logAuthEvent('login_success', $user, $this, 'utama');
     }
 
     /**

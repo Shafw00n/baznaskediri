@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BidangEnum;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -18,6 +19,7 @@ class DatabaseSeeder extends Seeder
     {
         // Seed master data first
         $this->call(LookupValueSeeder::class);
+        $this->call(ProgramBaznasSeeder::class);
 
         // Akun staff development (tetap aman: bukan admin).
         User::firstOrCreate(
@@ -26,6 +28,8 @@ class DatabaseSeeder extends Seeder
                 'name' => env('STAFF_NAME', 'Staff BAZNAS'),
                 'password' => Hash::make(env('STAFF_PASSWORD', 'password')),
                 'role' => User::ROLE_STAFF,
+                'bidang' => BidangEnum::PENGUMPULAN->value,
+                'permissions' => BidangEnum::PENGUMPULAN->defaultPermissions(),
             ]
         );
 
@@ -39,14 +43,15 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Akun verifikator (staff + permission verify_donasi) — PRD 4.5.
+        // Akun verifikator (staff Bidang Pengumpulan) — PRD 4.5.
         User::updateOrCreate(
             ['email' => env('VERIFIER_EMAIL', 'verifier@example.com')],
             [
                 'name' => env('VERIFIER_NAME', 'Verifikator BAZNAS'),
                 'password' => Hash::make(env('VERIFIER_PASSWORD', 'password')),
                 'role' => User::ROLE_STAFF,
-                'permissions' => ['verify_donasi'],
+                'bidang' => BidangEnum::PENGUMPULAN->value,
+                'permissions' => BidangEnum::PENGUMPULAN->defaultPermissions(),
             ]
         );
     }

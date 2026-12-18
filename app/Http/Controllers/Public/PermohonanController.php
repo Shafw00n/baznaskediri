@@ -8,7 +8,8 @@ use App\Models\LandingPageSetting;
 use App\Models\Mustahik;
 use App\Models\Permohonan;
 use App\Models\Program;
-use App\Services\FileUploadService;
+use App\Services\PermohonanSubmissionService;
+use App\Support\PiiCrypto;
 use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 
 class PermohonanController extends Controller
 {
-    public function __construct(private FileUploadService $fileUploadService) {}
+    public function __construct(private PermohonanSubmissionService $submissionService) {}
 
     public function create()
     {
@@ -27,8 +28,9 @@ class PermohonanController extends Controller
         $settings = LandingPageSetting::allAsArray();
         $kecamatanList = WilayahKediri::getKecamatanList();
         $wilayahData = WilayahKediri::DATA;
+        $programMeta = $programs->mapWithKeys(fn (Program $p) => [(string) $p->id => $p->formRequirementMeta()])->all();
 
-        return view('public.permohonan.create', compact('programs', 'settings', 'kecamatanList', 'wilayahData'));
+        return view('public.permohonan.create', compact('programs', 'settings', 'kecamatanList', 'wilayahData', 'programMeta'));
     }
 
     public function cekNik(string $nik)
@@ -46,7 +48,7 @@ class PermohonanController extends Controller
         }
 
         $mustahik = Mustahik::query()
-            ->where('nik', $nik)
+            ->whereNik($nik)
             ->where('status', \App\Enums\StatusMustahikEnum::AKTIF->value)
             ->first();
 
@@ -55,8 +57,20 @@ class PermohonanController extends Controller
         }
 
         return response()->json([
-            'nama' => $mustahik->nama,
+            'nama' => $this->maskName((string) $mustahik->nama),
         ]);
+    }
+
+    /**
+     * Samarkan nama agar endpoint publik tidak membocorkan identitas lengkap penerima bantuan.
+     * Contoh: "Soni Oktriyanto" → "S*** O*********".
+     */
+    private function maskName(string $name): string
+    {
+        return collect(preg_split('/\s+/', trim($name)) ?: [])
+            ->filter()
+            ->map(fn (string $word) => mb_substr($word, 0, 1).str_repeat('*', max(mb_strlen($word) - 1, 0)))
+            ->implode(' ');
     }
 
     public function track(string $referenceNumber)
@@ -69,7 +83,11 @@ class PermohonanController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $selectedProgram = $request->filled('program_id')
+            ? Program::find($request->input('program_id'))
+            : null;
+
+        $rules = array_merge([
             'nik' => ['required', 'digits:16'],
             'nama' => 'required|string|max:255',
             'alamat' => 'required|string|max:1000',
@@ -84,24 +102,37 @@ class PermohonanController extends Controller
             'program_id' => 'required|exists:programs,id',
             'nominal_pengajuan' => 'required|numeric|min:10000',
             'keterangan' => 'nullable|string|max:1000',
-            'surat_permohonan' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
-            'sktm' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
-            'ktp' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
-            'kk' => 'required|file|mimes:pdf,jpg,jpeg|max:2048',
-            'dokumen_lainnya' => 'nullable|file|mimes:pdf,jpg,jpeg|max:2048',
-        ], [
+            'surat_permohonan' => 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
+            'sktm' => 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
+            'ktp' => 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
+            'kk' => 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
+            'dokumen_lainnya' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:3072',
+            'accept_terms' => 'accepted',
+        ], $this->submissionService->extraDocumentRules($selectedProgram));
+
+        $messages = array_merge([
             'nominal_pengajuan.required' => 'Nominal permohonan bantuan wajib diisi.',
             'nominal_pengajuan.min' => 'Nominal minimal permohonan adalah Rp 10.000.',
-        ]);
+            'accept_terms.accepted' => 'Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi Data terlebih dahulu.',
+        ], $this->submissionService->extraDocumentMessages());
 
-        $mustahik = Mustahik::where('nik', $validated['nik'])->first();
+        $validated = $request->validate($rules, $messages);
 
-        // Create permohonan record
+        $mustahik = Mustahik::whereNik($validated['nik'])->first();
+        $program = Program::find($validated['program_id']);
+
+        $conflict = $this->submissionService->findAnnualConflict($validated['nik'], $mustahik?->id, $program);
+        if ($conflict) {
+            return back()
+                ->withInput()
+                ->withErrors(['program_id' => $this->submissionService->formatConflictMessage($conflict)]);
+        }
+
         $permohonan = Permohonan::create([
             'reference_number' => 'PRQ-' . now()->format('Ymd') . '-' . strtoupper(Str::random(16)),
             'mustahik_id' => $mustahik?->id,
             'nik' => $validated['nik'],
-            'nama' => $validated['nama'],
+            'nama' => $mustahik?->nama ?? $validated['nama'],
             'alamat' => $validated['alamat'],
             'kecamatan' => $validated['kecamatan'] ?? null,
             'kelurahan' => $validated['kelurahan'] ?? null,
@@ -115,30 +146,11 @@ class PermohonanController extends Controller
             'nominal_pengajuan' => $validated['nominal_pengajuan'],
             'keterangan' => $validated['keterangan'] ?? null,
             'status' => 'pending_verifikasi',
+            'terms_accepted_at' => now(),
+            'terms_version' => PiiCrypto::TERMS_VERSION,
         ]);
 
-        // Upload files using FileTypeEnum mapping
-        $fileMapping = [
-            'surat_permohonan' => \App\Enums\FileTypeEnum::SURAT_PERMOHONAN,
-            'sktm' => \App\Enums\FileTypeEnum::SKTM,
-            'ktp' => \App\Enums\FileTypeEnum::KTP,
-            'kk' => \App\Enums\FileTypeEnum::KK,
-            'dokumen_lainnya' => \App\Enums\FileTypeEnum::DOKUMEN_LAINNYA,
-        ];
-
-        foreach ($fileMapping as $inputKey => $fileType) {
-            if ($request->hasFile($inputKey)) {
-                $file = $request->file($inputKey);
-                $filePath = $this->fileUploadService->storeDocumentProof($file);
-                
-                $permohonan->files()->create([
-                    'file_type' => $fileType,
-                    'file_path' => $filePath,
-                    'file_size' => $file->getSize(),
-                    'mime_type' => $file->getMimeType(),
-                ]);
-            }
-        }
+        $this->submissionService->storeAttachedFiles($permohonan, $request);
 
         PermohonanSubmitted::dispatch($permohonan);
 

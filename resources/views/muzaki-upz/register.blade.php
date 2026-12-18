@@ -9,13 +9,13 @@
         <div class="absolute inset-0 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:24px_24px] opacity-20 pointer-events-none"></div>
         <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16 text-center">
             <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold uppercase tracking-widest mb-4 backdrop-blur-sm">
-                <i class="ti ti-user-plus mr-1.5 text-base"></i> Pendaftaran Donatur Terdaftar
+                <i class="ti ti-user-plus mr-1.5 text-base"></i> Pendaftaran Akun Muzaki
             </div>
             <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
-                Registrasi Muzaki UPZ
+                Registrasi Dashboard Muzaki
             </h1>
             <p class="mt-4 text-emerald-100 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-                Daftarkan diri Anda atau instansi/lembaga Anda sebagai Muzaki UPZ resmi. Pantau seluruh riwayat pembayaran ZIS secara berkala melalui Dashboard Muzaki pribadi.
+                Pilih jenis pendaftaran sebagai Donatur Perorangan (mandiri) atau Lembaga / Instansi / Bendahara UPZ untuk mengelola zakat dan anggota melalui Dashboard Muzaki.
             </p>
         </div>
     </section>
@@ -40,8 +40,34 @@
             @endif
 
             <form method="POST" action="{{ route('muzaki-upz.register.store') }}"
+                  x-data="{ kategori: @js(old('kategori', $kategori ?? 'perorangan')) }"
                   class="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-200 dark:border-neutral-800 shadow-xl p-6 sm:p-10 space-y-8">
                 @csrf
+
+                {{-- Pilihan Jenis Akun Muzaki --}}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-3">
+                        Pilih Kategori Pendaftaran Muzaki <span class="text-red-500">*</span>
+                    </label>
+                    <div class="grid sm:grid-cols-2 gap-3.5">
+                        <label class="flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition-all"
+                               :class="kategori === 'perorangan' ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20' : 'border-slate-200 dark:border-neutral-700'">
+                            <input type="radio" name="kategori" value="perorangan" x-model="kategori" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <span class="block font-bold text-sm text-slate-900 dark:text-white">Perorangan (Mandiri)</span>
+                                <span class="block text-xs text-slate-500 dark:text-neutral-400 mt-0.5">Donatur pribadi tidak terikat lembaga. Punya dashboard pribadi untuk setor &amp; pantau donasi.</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition-all"
+                               :class="kategori === 'lembaga' ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20' : 'border-slate-200 dark:border-neutral-700'">
+                            <input type="radio" name="kategori" value="lembaga" x-model="kategori" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <span class="block font-bold text-sm text-slate-900 dark:text-white">Lembaga / Instansi (Bendahara UPZ)</span>
+                                <span class="block text-xs text-slate-500 dark:text-neutral-400 mt-0.5">Perusahaan/Dinas/UPZ — memiliki fitur Input Massal untuk mendaftarkan &amp; menyetor ZIS anggota muslim.</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
 
                 {{-- Bagian 1: Data Akun Login --}}
                 <div>
@@ -51,16 +77,17 @@
                         </div>
                         <div>
                             <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
-                                Akun Login Portal
+                                Akun Login Portal Muzaki
                             </h2>
-                            <p class="text-xs text-slate-500 dark:text-neutral-400">Digunakan untuk masuk ke Dashboard Muzaki UPZ</p>
+                            <p class="text-xs text-slate-500 dark:text-neutral-400"
+                               x-text="kategori === 'lembaga' ? 'Akun pengelola / bendahara instansi untuk login ke Dashboard Muzaki Lembaga' : 'Digunakan untuk masuk ke Dashboard Muzaki pribadi Anda'"></p>
                         </div>
                     </div>
 
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                                Nama Lengkap <span class="text-red-500">*</span>
+                                <span x-text="kategori === 'lembaga' ? 'Nama Bendahara / Penanggung Jawab' : 'Nama Lengkap'">Nama Lengkap</span> <span class="text-red-500">*</span>
                             </label>
                             <input type="text" name="nama" value="{{ old('nama') }}" required
                                    placeholder="Contoh: H. Ahmad Fauzi, S.Pd."
@@ -91,8 +118,8 @@
                             <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
                                 Kata Sandi <span class="text-red-500">*</span>
                             </label>
-                            <input type="password" name="password" required
-                                   placeholder="Minimal 6 karakter"
+                            <input type="password" name="password" required minlength="8"
+                                   placeholder="Minimal 8 karakter"
                                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-xl text-sm transition-all outline-none">
                         </div>
 
@@ -131,19 +158,20 @@
                                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-xl text-sm transition-all outline-none font-mono">
                         </div>
 
-                        <div>
+                        <div x-show="kategori === 'lembaga'" x-cloak>
                             <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                                Lembaga / Instansi / Kantor UPZ
+                                Nama Lembaga / Instansi / Perusahaan <span class="text-red-500">*</span>
                             </label>
                             <input type="text" name="lembaga_instansi" value="{{ old('lembaga_instansi') }}"
-                                   placeholder="Contoh: Dinas Pendidikan Kota Kediri"
+                                   :required="kategori === 'lembaga'"
+                                   placeholder="Contoh: Dinas Pendidikan Kota Kediri / PT ..."
                                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-xl text-sm transition-all outline-none">
-                            <span class="text-[11px] text-slate-400 dark:text-neutral-500 mt-1 block">Khusus Muzaki melalui Unit Pengumpul Zakat</span>
+                            <span class="text-[11px] text-slate-400 dark:text-neutral-500 mt-1 block">Wajib untuk akun lembaga/UPZ (dapat menginput data &amp; ZIS anggota secara massal)</span>
                         </div>
 
-                        <div>
+                        <div x-show="kategori === 'lembaga'" x-cloak>
                             <label class="block text-xs font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1.5">
-                                NIP (Nomor Induk Pegawai)
+                                NIP Bendahara / Pegawai
                             </label>
                             <input type="text" name="nip" value="{{ old('nip') }}"
                                    placeholder="Opsional (untuk ASN/PNS/Pegawai)"
@@ -207,6 +235,8 @@
                     <p>Setelah formulir ini dikirimkan, petugas admin BAZNAS Kota Kediri akan memvalidasi data Anda. Setelah disetujui, akun akan aktif dan Nomor Pokok Wajib Zakat (NPWZ) resmi akan diterbitkan otomatis.</p>
                 </div>
 
+                <x-terms-consent-checkbox id="accept_terms_upz_reg" context="pendaftaran akun Muzaki UPZ" />
+
                 {{-- Action Buttons --}}
                 <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 dark:border-neutral-800">
                     <a href="{{ route('muzaki-upz.login') }}"
@@ -217,7 +247,7 @@
                     <button type="submit"
                             class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-700/20 transition-all inline-flex items-center justify-center gap-2">
                         <i class="ti ti-send text-base"></i>
-                        <span>Kirim Pendaftaran Muzaki UPZ</span>
+                        <span>Kirim Pendaftaran Akun Muzaki</span>
                     </button>
                 </div>
 

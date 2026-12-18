@@ -8,6 +8,7 @@ enum RoleEnum: string
     case ADMIN = 'admin';
     case STAFF = 'staff';
     case MUZAKI_UPZ = 'muzaki_upz';
+    case MUSTAHIK = 'mustahik';
 
     public function label(): string
     {
@@ -16,18 +17,19 @@ enum RoleEnum: string
             self::ADMIN => 'Admin',
             self::STAFF => 'Staff',
             self::MUZAKI_UPZ => 'Muzaki UPZ',
+            self::MUSTAHIK => 'Mustahik',
         };
     }
 
     /**
-     * Options for amil/admin management (excludes muzaki_upz).
+     * Options for amil/admin management (excludes non-amil portal roles).
      *
      * @return array<string, string>
      */
     public static function options(): array
     {
         return collect(self::cases())
-            ->reject(fn (self $case) => $case === self::MUZAKI_UPZ)
+            ->reject(fn (self $case) => ! $case->isAmil())
             ->mapWithKeys(fn (self $case) => [$case->value => $case->label()])
             ->toArray();
     }

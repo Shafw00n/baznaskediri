@@ -9,11 +9,6 @@
 
     <title>Masuk Portal Muzaki UPZ — BAZNAS Kota Kediri</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -56,7 +51,7 @@
                     </div>
                     <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">Masuk Akun Donatur</h2>
                     <p class="text-slate-500 text-xs sm:text-sm mt-2 leading-relaxed">
-                        Masuk untuk memantau riwayat kas masuk ZIS Anda, unduh bukti setor, dan tunaikan ZIS secara terdata.
+                        Masuk untuk memantau riwayat kas masuk ZIS Anda, melihat status verifikasi, dan menunaikan ZIS secara terdata.
                     </p>
                 </div>
 
@@ -117,6 +112,10 @@
                             <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                                 Kata Sandi
                             </label>
+                            <a href="{{ route('muzaki-upz.password.request') }}"
+                               class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
+                                Lupa kata sandi?
+                            </a>
                         </div>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -204,7 +203,7 @@
                     Transparansi ZIS Anda Terjaga dengan Nyata
                 </h1>
                 <p class="text-emerald-100/90 text-sm leading-relaxed">
-                    Setiap rupiah Zakat, Infaq, dan Sedekah yang Anda tunaikan melalui UPZ tercatat langsung di pembukuan kas masuk BAZNAS Kota Kediri. Pantau status verifikasi dan simpan kuitansi digital Anda kapan saja.
+                    Setiap rupiah Zakat, Infaq, dan Sedekah yang Anda tunaikan tercatat langsung di pembukuan kas masuk BAZNAS Kota Kediri. Pantau status verifikasi dan riwayat setoran Anda secara transparan kapan saja.
                 </p>
 
                 {{-- Feature Cards --}}
@@ -219,10 +218,10 @@
 
                     <div class="p-4 rounded-2xl bg-white/5 backdrop-blur border border-white/10">
                         <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-300 mb-2">
-                            <i class="ti ti-certificate text-lg"></i>
+                            <i class="ti ti-shield-check text-lg"></i>
                         </div>
-                        <h4 class="font-bold text-xs text-white">Bukti Setor Resmi</h4>
-                        <p class="text-[11px] text-emerald-200/80 mt-1">Unduh & cetak kuitansi ber-NPWZ sah BAZNAS Kediri.</p>
+                        <h4 class="font-bold text-xs text-white">Setoran Terdata NPWZ</h4>
+                        <p class="text-[11px] text-emerald-200/80 mt-1">Pembayaran perorangan maupun lembaga terhubung resmi.</p>
                     </div>
                 </div>
             </div>

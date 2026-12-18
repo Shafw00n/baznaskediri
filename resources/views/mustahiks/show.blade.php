@@ -99,6 +99,29 @@
                         <td class="px-6 py-4">{{ $mustahik->assessor?->name ?? '-' }}</td>
                     </tr>
                     <tr>
+                        <td class="px-6 py-4 font-medium text-gray-700">Dokumen (KTP / KK / SKTM)</td>
+                        <td class="px-6 py-4">
+                            @php
+                                $mDocs = is_array($mustahik->dokumen_persyaratan) ? $mustahik->dokumen_persyaratan : [];
+                            @endphp
+                            @if ($mDocs !== [])
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach (['ktp' => 'KTP', 'kk' => 'Kartu Keluarga', 'sktm' => 'SKTM'] as $k => $lbl)
+                                        @if (! empty($mDocs[$k]))
+                                            <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('file.download', now()->addMinutes(60), ['path' => $mDocs[$k]]) }}"
+                                               target="_blank"
+                                               class="inline-flex items-center px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">
+                                                Unduh {{ $lbl }}
+                                            </a>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="text-gray-400">-</span>
+                            @endif
+                        </td>
+                    </tr>
+                    <tr>
                         <td class="px-6 py-4 font-medium text-gray-700">Catatan Assessment</td>
                         <td class="px-6 py-4">{{ $mustahik->assessment_notes ?? '-' }}</td>
                     </tr>

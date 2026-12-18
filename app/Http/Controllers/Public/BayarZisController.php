@@ -97,6 +97,7 @@ class BayarZisController extends Controller
             'jumlah.required' => 'Nominal pembayaran wajib diisi.',
             'jumlah.min' => 'Nominal minimal pembayaran adalah Rp 5.000.',
             'metode.required' => 'Pilih metode pembayaran.',
+            'catatan.max' => 'Doa / catatan khusus maksimal 500 karakter.',
         ]);
 
         $isMidtrans = $validated['metode'] === MetodePembayaranEnum::MIDTRANS->value;
@@ -120,11 +121,11 @@ class BayarZisController extends Controller
                 $muzaki = null;
 
                 if (!empty($validated['nik'])) {
-                    $muzaki = Muzaki::where('nik', $validated['nik'])->first();
+                    $muzaki = Muzaki::whereNik($validated['nik'])->first();
                 }
 
                 if (!$muzaki && !empty($validated['no_hp'])) {
-                    $muzaki = Muzaki::where('no_hp', $validated['no_hp'])
+                    $muzaki = Muzaki::whereNoHp($validated['no_hp'])
                         ->where('nama', $nama)
                         ->first();
                 }
@@ -179,7 +180,7 @@ class BayarZisController extends Controller
         });
 
         if ($isMidtrans) {
-            $callbackUrl = route('public.bayar-zis.success', $donasi->id);
+            $callbackUrl = $donasi->successUrl();
             $snapResult = $this->midtransService->createSnapRedirect(
                 $donasi,
                 [
@@ -204,19 +205,21 @@ class BayarZisController extends Controller
 
             $flashType = ($snapResult['outcome'] ?? null) === 'approved' ? 'success' : 'error';
 
-            return redirect()->route('public.bayar-zis.success', $donasi->id)
+            return redirect()->to($donasi->successUrl())
                 ->with($flashType, $snapResult['message'] ?? 'Silakan periksa status pembayaran Anda.');
         }
 
-        return redirect()->route('public.bayar-zis.success', $donasi->id)
+        return redirect()->to($donasi->successUrl())
             ->with('success', 'Alhamdulillah! Pembayaran ZIS Anda berhasil dicatat.');
     }
 
     /**
      * Tampilan tanda terima / sukses bayar ZIS.
      */
-    public function success(Donasi $donasi)
+    public function success(Donasi $donasi, string $token)
     {
+        abort_unless(hash_equals($donasi->receiptToken(), $token), 404);
+
         if (
             $donasi->metode === MetodePembayaranEnum::MIDTRANS
             && $donasi->status === DonationStatusEnum::PENDING

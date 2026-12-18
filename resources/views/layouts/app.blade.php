@@ -9,10 +9,6 @@
 
     <title>{{ config('app.name', 'SIMBAZNAS Kediri') }} — {{ $title ?? 'Dashboard' }}</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>[x-cloak]{display:none!important}</style>
@@ -255,6 +251,90 @@
         </div>
 
     </div>
+
+    <script>
+        (function () {
+            var KEY = 'simbaznas_sidebar_scroll';
+            var containers = document.querySelectorAll('[data-sidebar-scroll]');
+            var isRestoring = false;
+            var readyToSave = false;
+
+            function isVisible(el) {
+                return el.clientHeight > 0 && window.getComputedStyle(el).display !== 'none';
+            }
+
+            function restoreVisible(allowAutoCenter) {
+                var savedRaw = sessionStorage.getItem(KEY);
+                var saved = savedRaw !== null ? parseInt(savedRaw, 10) : NaN;
+
+                isRestoring = true;
+                containers.forEach(function (el) {
+                    if (!isVisible(el)) return;
+                    if (!Number.isNaN(saved) && saved >= 0) {
+                        var maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+                        el.scrollTop = Math.min(saved, maxScroll);
+                    } else if (allowAutoCenter) {
+                        var active = el.querySelector('[data-sidebar-active="1"]');
+                        if (active) active.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+                requestAnimationFrame(function () {
+                    isRestoring = false;
+                });
+            }
+
+            // Pulihkan seketika sebelum first paint tanpa memicu overwrite ke sessionStorage
+            restoreVisible(true);
+            requestAnimationFrame(function () {
+                restoreVisible(false);
+            });
+
+            document.addEventListener('alpine:initialized', function () {
+                restoreVisible(false);
+                requestAnimationFrame(function () {
+                    restoreVisible(false);
+                    readyToSave = true;
+                });
+
+                if (window.Alpine && Alpine.store('app')) {
+                    Alpine.effect(function () {
+                        if (Alpine.store('app').sidebarOpen) {
+                            requestAnimationFrame(function () { restoreVisible(true); });
+                        }
+                    });
+                }
+            });
+
+            // Fallback jika DOM siap tanpa Alpine atau modul tertunda
+            window.addEventListener('load', function () {
+                restoreVisible(false);
+                readyToSave = true;
+            });
+
+            function saveScroll(el) {
+                if (isVisible(el)) {
+                    sessionStorage.setItem(KEY, String(Math.round(el.scrollTop)));
+                }
+            }
+
+            containers.forEach(function (el) {
+                el.addEventListener('wheel', function () { readyToSave = true; }, { passive: true });
+                el.addEventListener('touchmove', function () { readyToSave = true; }, { passive: true });
+                el.addEventListener('pointerdown', function () { readyToSave = true; }, { passive: true });
+
+                el.addEventListener('scroll', function () {
+                    if (!readyToSave || isRestoring) return;
+                    saveScroll(el);
+                }, { passive: true });
+
+                el.addEventListener('click', function (e) {
+                    if (e.target && e.target.closest('a, button')) {
+                        saveScroll(el);
+                    }
+                });
+            });
+        })();
+    </script>
 
     <script>
         function clockWidget() {

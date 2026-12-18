@@ -102,11 +102,14 @@ class MustahikKelurahanFilterTest extends TestCase
 
         $this->assertDatabaseHas('mustahiks', [
             'nama' => 'Siti Aminah',
-            'nik' => '3571025706840099',
+            'nik_hash' => \App\Support\PiiCrypto::hashId('3571025706840099'),
             'kelurahan' => 'KEL. BURENGAN',
             'kecamatan' => 'KEC. PESANTREN',
             'jenis_kelamin' => 'PEREMPUAN',
         ]);
+        $saved = Mustahik::whereNik('3571025706840099')->first();
+        $this->assertNotNull($saved);
+        $this->assertSame('3571025706840099', $saved->nik);
     }
 
     public function test_penyaluran_create_renders_wilayah_and_filter(): void

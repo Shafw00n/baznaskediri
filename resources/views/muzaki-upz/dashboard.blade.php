@@ -9,13 +9,17 @@
             <div class="space-y-2">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-emerald-200">
                     <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Muzaki Terdaftar BAZNAS Kota Kediri
+                    {{ $muzaki?->isLembaga() ? 'Muzaki Lembaga / Bendahara UPZ' : 'Muzaki Perorangan (Mandiri)' }}
                 </div>
                 <h1 class="font-display font-black text-2xl sm:text-3xl lg:text-4xl">
                     Assalamu'alaikum, {{ $muzaki?->nama ?? $user->name }}!
                 </h1>
                 <p class="text-xs sm:text-sm text-emerald-100 max-w-xl leading-relaxed">
-                    Selamat datang di Portal Khusus Muzaki UPZ. Seluruh setoran ZIS Anda tercatat langsung secara transparan dalam pembukuan kas masuk BAZNAS Kota Kediri.
+                    @if ($muzaki?->isLembaga())
+                        Kelola penyetoran ZIS lembaga Anda serta daftarkan anggota/pegawai muslim melalui fitur Input Massal. Seluruh transaksi tercatat transparan di kas masuk BAZNAS Kota Kediri.
+                    @else
+                        Selamat datang di Dashboard Muzaki Pribadi. Seluruh setoran ZIS pribadi Anda tercatat secara transparan dalam pembukuan kas masuk BAZNAS Kota Kediri.
+                    @endif
                 </p>
                 <div class="flex flex-wrap items-center gap-3 pt-2 text-xs text-emerald-200">
                     <span class="bg-black/20 px-3 py-1 rounded-lg font-mono">
@@ -35,6 +39,13 @@
                     <i class="ti ti-cash text-lg"></i>
                     <span>Tunaikan ZIS Sekarang</span>
                 </a>
+                @if ($muzaki?->isLembaga())
+                    <a href="{{ route('muzaki-upz.massal.index') }}"
+                       class="px-5 py-3 rounded-2xl bg-emerald-500/30 hover:bg-emerald-500/40 backdrop-blur border border-emerald-300/30 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                        <i class="ti ti-file-spreadsheet text-lg"></i>
+                        <span>Input Massal Anggota</span>
+                    </a>
+                @endif
                 <a href="{{ route('muzaki-upz.riwayat') }}"
                    class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur border border-white/20 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
                     <i class="ti ti-receipt-2 text-lg"></i>
@@ -190,10 +201,6 @@
                                                 <i class="ti ti-x text-xs"></i> Ditolak
                                             </span>
                                         @endif
-                                        <a href="{{ route('muzaki-upz.kuitansi', $donasi) }}"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-emerald-600 hover:text-white dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-emerald-600 transition-colors">
-                                            <i class="ti ti-printer text-xs"></i> Bukti
-                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -209,7 +216,6 @@
                                     <th class="py-3.5 px-4 text-right">Nominal</th>
                                     <th class="py-3.5 px-4">Metode</th>
                                     <th class="py-3.5 px-4 text-center">Status Verifikasi</th>
-                                    <th class="py-3.5 px-4 text-center">Kuitansi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-neutral-700 text-slate-700 dark:text-neutral-200 font-medium">
@@ -254,12 +260,6 @@
                                                 </span>
                                             @endif
                                         </td>
-                                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                            <a href="{{ route('muzaki-upz.kuitansi', $donasi) }}"
-                                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-emerald-600 hover:text-white dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-emerald-600 transition-colors">
-                                                <i class="ti ti-printer text-xs"></i> Bukti
-                                            </a>
-                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -277,7 +277,7 @@
                     <div class="space-y-1">
                         <h4 class="font-bold text-sm text-slate-900 dark:text-white">Rekening Resmi ZIS BAZNAS Kota Kediri</h4>
                         <p class="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
-                            Penyetoran ZIS via transfer manual dapat ditujukan ke rekening Bank Syariah Indonesia (BSI): <strong class="font-mono text-emerald-800 dark:text-emerald-300">777-888-9990</strong> an. <em>BAZNAS Kota Kediri</em>.
+                            Penyetoran ZIS via transfer manual dapat ditujukan ke rekening <strong class="font-semibold">Bank Jatim</strong>: <strong class="font-mono text-emerald-800 dark:text-emerald-300">0062200855</strong> atau <strong class="font-semibold">Bank Jatim Syariah</strong>: <strong class="font-mono text-emerald-800 dark:text-emerald-300">6112010017</strong> a.n. <em>BAZNAS Kota Kediri</em>.
                         </p>
                     </div>
                 </div>

@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateMuzakiRequest;
 use App\Services\CsvImportService;
 use App\Services\MuzakiExportWriter;
 use App\Services\MuzakiImportService;
+use App\Support\PiiCrypto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,17 +39,26 @@ class MuzakiController extends Controller
 
         $keyword = $request->get('keyword') ?? $request->get('search');
         if (!empty($keyword)) {
-            $query->where(function ($q) use ($keyword) {
+            $idHash = PiiCrypto::hashId($keyword);
+            $phoneHash = PiiCrypto::hashPhone($keyword);
+            $emailHash = PiiCrypto::hashEmail($keyword);
+
+            $query->where(function ($q) use ($keyword, $idHash, $phoneHash, $emailHash) {
                 $q->where('nama', 'like', "%{$keyword}%")
-                  ->orWhere('no_registrasi', 'like', "%{$keyword}%")
-                  ->orWhere('npwz', 'like', "%{$keyword}%")
-                  ->orWhere('nik', 'like', "%{$keyword}%")
-                  ->orWhere('email', 'like', "%{$keyword}%")
-                  ->orWhere('no_hp', 'like', "%{$keyword}%")
-                  ->orWhere('lembaga_instansi', 'like', "%{$keyword}%")
-                  ->orWhere('alamat', 'like', "%{$keyword}%")
-                  ->orWhere('alamat_rumah', 'like', "%{$keyword}%")
-                  ->orWhere('alamat_kerja', 'like', "%{$keyword}%");
+                  ->orWhere('lembaga_instansi', 'like', "%{$keyword}%");
+
+                if ($idHash !== null) {
+                    $q->orWhere('no_registrasi_hash', $idHash)
+                      ->orWhere('npwz_hash', $idHash)
+                      ->orWhere('nik_hash', $idHash)
+                      ->orWhere('npwp_hash', $idHash);
+                }
+                if ($emailHash !== null) {
+                    $q->orWhere('email_hash', $emailHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
             });
         }
 
@@ -71,6 +81,7 @@ class MuzakiController extends Controller
 
         $sortable = ['nama', 'jenis', 'created_at', 'npwz', 'no_registrasi', 'total_zis', 'is_active'];
         $sort = in_array($request->get('sort'), $sortable, true) ? $request->get('sort') : 'created_at';
+        $orderColumn = in_array($sort, ['npwz', 'no_registrasi'], true) ? 'id' : $sort;
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
         $perPage = (int) $request->get('per_page', 15);
@@ -85,7 +96,7 @@ class MuzakiController extends Controller
             ->orderBy('lembaga_instansi')
             ->pluck('lembaga_instansi');
 
-        $muzakis = $query->orderBy($sort, $direction)
+        $muzakis = $query->orderBy($orderColumn, $direction)
             ->paginate($perPage)
             ->withQueryString();
 
@@ -154,12 +165,50 @@ class MuzakiController extends Controller
 
     public function export(Request $request, MuzakiExportWriter $writer)
     {
+        $this->authorize('viewAny', Muzaki::class);
         abort_unless($request->user()->hasPermission(PermissionEnum::EXPORT_DATA), 403);
 
         $query = Muzaki::query();
 
-        if ($request->has('search')) {
-            $query->where('nama', 'like', '%' . $request->search . '%');
+        $activeTab = $request->get('tab');
+        if ($activeTab === 'lembaga') {
+            $query->where('jenis', JenisMuzakiEnum::LEMBAGA);
+        } elseif ($activeTab === 'perorangan') {
+            $query->where('jenis', JenisMuzakiEnum::INDIVIDU);
+        }
+
+        $keyword = $request->get('keyword') ?? $request->get('search');
+        if (! empty($keyword)) {
+            $idHash = PiiCrypto::hashId($keyword);
+            $phoneHash = PiiCrypto::hashPhone($keyword);
+            $emailHash = PiiCrypto::hashEmail($keyword);
+
+            $query->where(function ($q) use ($keyword, $idHash, $phoneHash, $emailHash) {
+                $q->where('nama', 'like', "%{$keyword}%")
+                  ->orWhere('lembaga_instansi', 'like', "%{$keyword}%");
+
+                if ($idHash !== null) {
+                    $q->orWhere('no_registrasi_hash', $idHash)
+                      ->orWhere('npwz_hash', $idHash)
+                      ->orWhere('nik_hash', $idHash)
+                      ->orWhere('npwp_hash', $idHash);
+                }
+                if ($emailHash !== null) {
+                    $q->orWhere('email_hash', $emailHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
+            });
+        }
+
+        if ($request->filled('instansi')) {
+            $query->where('lembaga_instansi', $request->instansi);
+        }
+        if ($request->get('status') === 'aktif') {
+            $query->where('is_active', true);
+        } elseif ($request->get('status') === 'nonaktif') {
+            $query->where('is_active', false);
         }
 
         $muzakis = $query->orderBy('nama')->get();
@@ -250,7 +299,7 @@ class MuzakiController extends Controller
             $rowErrors = $v->errors()->all();
 
             if ($row['npwp'] ?? null) {
-                if (Muzaki::withTrashed()->where('npwp', $row['npwp'])->exists() || in_array($row['npwp'], $seenNpwp, true)) {
+                if (Muzaki::withTrashed()->whereNpwp($row['npwp'])->exists() || in_array($row['npwp'], $seenNpwp, true)) {
                     $rowErrors[] = 'NPWP sudah terdaftar (baris lain atau database).';
                 } else {
                     $seenNpwp[] = $row['npwp'];
@@ -258,7 +307,7 @@ class MuzakiController extends Controller
             }
 
             if ($row['nik'] ?? null) {
-                if (Muzaki::withTrashed()->where('nik', $row['nik'])->exists() || in_array($row['nik'], $seenNik, true)) {
+                if (Muzaki::withTrashed()->whereNik($row['nik'])->exists() || in_array($row['nik'], $seenNik, true)) {
                     $rowErrors[] = 'NIK sudah terdaftar (baris lain atau database).';
                 } else {
                     $seenNik[] = $row['nik'];
@@ -400,8 +449,8 @@ class MuzakiController extends Controller
                 $npwz = $row['npwz'] ?? null;
                 $noReg = $row['no_reg'] ?? null;
 
-                $duplikat = ($npwz !== null && Muzaki::withTrashed()->where('npwz', $npwz)->exists())
-                    || ($noReg !== null && Muzaki::withTrashed()->where('no_registrasi', $noReg)->exists());
+                $duplikat = ($npwz !== null && Muzaki::withTrashed()->whereNpwz($npwz)->exists())
+                    || ($noReg !== null && Muzaki::withTrashed()->whereNoRegistrasi($noReg)->exists());
 
                 if ($duplikat) {
                     $skipped++;

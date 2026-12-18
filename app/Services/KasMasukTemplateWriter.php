@@ -13,6 +13,8 @@ class KasMasukTemplateWriter
         'tgl_transaksi',
         'NPWZ',
         'nama',
+        'NIK',
+        'No HP',
         'zakat',
         'zakat fitrah',
         'ist',
@@ -23,7 +25,10 @@ class KasMasukTemplateWriter
         'Periode',
     ];
 
-    private const WIDTHS = [6, 14, 20, 28, 12, 12, 10, 10, 10, 10, 30, 16];
+    private const WIDTHS = [6, 14, 20, 28, 20, 16, 12, 12, 10, 10, 10, 10, 30, 16];
+
+    /** Indeks kolom (0-based) yang diformat Text (@ / numFmtId=49) agar angka panjang & tanggal tidak berubah otomatis di Excel: tgl_transaksi, NPWZ, NIK, No HP, Periode. */
+    private const TEXT_COLUMN_INDEXES = [1, 2, 4, 5, 13];
 
     /**
      * Bangun file template xlsx (kembalian berupa isi binary),
@@ -131,12 +136,13 @@ class KasMasukTemplateWriter
             .'</border>'
             .'</borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="3">'
+            .'<cellXfs count="4">'
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             .'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
             .'<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'
             .'<alignment horizontal="center" vertical="center" wrapText="1"/>'
             .'</xf>'
+            .'<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
             .'</cellXfs>'
             .'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             .'</styleSheet>';
@@ -147,7 +153,8 @@ class KasMasukTemplateWriter
         $columns = [];
         foreach (self::WIDTHS as $index => $width) {
             $position = $index + 1;
-            $columns[] = '<col min="'.$position.'" max="'.$position.'" width="'.$width.'" customWidth="1"/>';
+            $styleAttr = in_array($index, self::TEXT_COLUMN_INDEXES, true) ? ' style="3"' : '';
+            $columns[] = '<col min="'.$position.'" max="'.$position.'" width="'.$width.'" customWidth="1"'.$styleAttr.'/>';
         }
 
         $cells = [];
@@ -179,14 +186,15 @@ class KasMasukTemplateWriter
         $lines = [
             1 => [true, 'PETUNJUK PENGISIAN TEMPLATE KAS MASUK — PORTAL MUZAKI UPZ BAZNAS KOTA KEDIRI'],
             3 => [false, '1. Isi data pada sheet Kas Masuk mulai baris ke-2. Satu baris = satu penyumbang.'],
-            4 => [false, '2. tgl_transaksi: format hari/bulan/tahun — contoh 1/10/2026. Tanggal Excel juga diterima.'],
-            5 => [false, '3. NPWZ wajib angka (6-30 digit) — contoh 357130010000554. NPWZ yang belum terdaftar otomatis dibuatkan data muzaki.'],
-            6 => [false, '4. Kolom zakat, zakat fitrah, ist, istt, dskl, fidyah diisi nominal angka — contoh 1500000 atau 1.500.000. Jangan tulis Rp.'],
-            7 => [false, '5. Isi hanya kolom dana yang sesuai. Kolom kosong / 0 akan dilewati. Satu baris boleh berisi beberapa jenis dana sekaligus.'],
-            8 => [false, '6. Keterangan dan Periode opsional — contoh Periode: Oktober 2026.'],
-            9 => [false, '7. Maksimal 1.000 baris per file, ukuran file maksimal 5 MB, format wajib .xlsx.'],
-            10 => [false, '8. Contoh baris lengkap: 1/10/2026 | 357130010000554 | Masjid Al-Ikhlas | zakat 1.500.000 | dskl 250.000 | Oktober 2026.'],
-            12 => [false, 'Setelah file diisi: buka menu Input Massal di portal, unggah file, periksa pratinjau, lalu kirim ke admin untuk diverifikasi.'],
+            4 => [false, '2. tgl_transaksi: kolom sudah diformat Text — tulis hari/bulan/tahun contoh 01/10/2026 (aman saat import & migrasi ke SIMBA; tanggal Excel juga diterima).'],
+            5 => [false, '3. NPWZ opsional (6-30 digit, kolom sudah diformat Text agar tidak berubah jadi +14). Kosongkan kolom NPWZ untuk anggota muslim baru — sistem otomatis mendaftarkan data muzaki & menerbitkan NPWZ baru.'],
+            6 => [false, '4. NIK (16 digit) & No HP juga sudah diformat Text (opsional untuk kelengkapan data anggota baru yang didaftarkan lembaga).'],
+            7 => [false, '5. Kolom zakat, zakat fitrah, ist, istt, dskl, fidyah diisi nominal angka — contoh 1500000 atau 1.500.000. Jangan tulis Rp.'],
+            8 => [false, '6. Isi hanya kolom dana yang sesuai. Kolom kosong / 0 akan dilewati. Satu baris boleh berisi beberapa jenis dana sekaligus.'],
+            9 => [false, '7. Keterangan dan Periode opsional — kolom Periode sudah diformat Text (contoh JANUARI 2026) agar tidak berubah menjadi format tanggal Excel.'],
+            10 => [false, '8. Maksimal 5.000 baris per file, ukuran file maksimal 5 MB, format wajib .xlsx.'],
+            11 => [false, '9. Contoh baris lengkap: 1/10/2026 | (kosong atau NPWZ) | Ahmad Fauzi | 3571... | 0812... | zakat 500.000 | Oktober 2026.'],
+            13 => [false, 'Setelah file diisi: buka menu Input Massal di portal Lembaga, unggah file, periksa pratinjau, lalu kirim ke admin untuk diverifikasi.'],
         ];
 
         $rows = [];

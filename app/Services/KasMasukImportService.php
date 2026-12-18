@@ -12,7 +12,7 @@ use ZipArchive;
 
 class KasMasukImportService
 {
-    public const MAX_ROWS = 1000;
+    public const MAX_ROWS = 5000;
 
     private const JENIS_COLUMNS = [
         'zakat' => JenisDanaEnum::ZAKAT_MAAL,
@@ -27,7 +27,7 @@ class KasMasukImportService
         'titipan' => JenisDanaEnum::TITIPAN,
     ];
 
-    private const REQUIRED_HEADERS = ['tgl transaksi', 'npwz', 'nama'];
+    private const REQUIRED_HEADERS = ['tgl transaksi', 'nama'];
 
     /**
      * Baca file xlsx template kas masuk, konversi wide (kolom jenis)
@@ -178,10 +178,12 @@ class KasMasukImportService
 
         ksort($all);
 
-        $headers = array_shift($all);
+        $headerKey = array_key_first($all);
+        $headers = $headerKey !== null ? $all[$headerKey] : null;
         if ($headers === null) {
             throw new InvalidArgumentException('File Excel kosong.');
         }
+        unset($all[$headerKey]);
 
         $blankRows = 0;
         $dataRows = [];
@@ -323,15 +325,19 @@ class KasMasukImportService
         $warnings = [];
 
         $npwz = (string) preg_replace('/\s+/', '', $get('npwz'));
+        $nik = (string) preg_replace('/\D+/', '', $get('nik'));
+        $noHp = trim($get('no hp') ?: ($get('hp') ?: $get('whatsapp')));
         $nama = $get('nama');
         $tanggalRaw = $get('tgl transaksi');
         $periode = $get('periode');
         $keterangan = $get('keterangan');
 
-        if ($npwz === '') {
-            $errors[] = 'NPWZ kosong';
-        } elseif (! preg_match('/^\d{6,30}$/', $npwz)) {
-            $errors[] = 'NPWZ tidak valid (harus berupa angka): "'.$npwz.'"';
+        if ($npwz !== '' && ! preg_match('/^\d{6,30}$/', $npwz)) {
+            $errors[] = 'NPWZ tidak valid (harus berupa angka 6-30 digit): "'.$npwz.'"';
+        }
+
+        if ($nik !== '' && ! preg_match('/^\d{16}$/', $nik)) {
+            $errors[] = 'NIK harus tepat 16 digit angka: "'.$nik.'"';
         }
 
         if ($nama === '') {
@@ -396,6 +402,8 @@ class KasMasukImportService
         return [
             'row_number' => $rowNumber,
             'npwz' => $npwz,
+            'nik' => $nik,
+            'no_hp' => $noHp,
             'nama' => $nama,
             'tanggal' => $tanggal,
             'periode' => $periode,

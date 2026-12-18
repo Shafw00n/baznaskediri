@@ -8,6 +8,7 @@ use App\Enums\MetodePembayaranEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Donasi;
 use App\Services\WaNotificationService;
+use App\Support\PiiCrypto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -31,12 +32,20 @@ class WaKontrolController extends Controller
             ->with('muzaki');
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->whereHas('muzaki', fn ($m) => $m
-                        ->where('nama', 'like', "%{$q}%")
-                        ->orWhere('npwz', 'like', "%{$q}%")
-                        ->orWhere('nik', 'like', "%{$q}%")
-                        ->orWhere('no_hp', 'like', "%{$q}%"))
+            $idHash = PiiCrypto::hashId($q);
+            $phoneHash = PiiCrypto::hashPhone($q);
+
+            $query->where(function ($sub) use ($q, $idHash, $phoneHash) {
+                $sub->whereHas('muzaki', function ($m) use ($q, $idHash, $phoneHash) {
+                        $m->where('nama', 'like', "%{$q}%");
+                        if ($idHash !== null) {
+                            $m->orWhere('npwz_hash', $idHash)
+                              ->orWhere('nik_hash', $idHash);
+                        }
+                        if ($phoneHash !== null) {
+                            $m->orWhere('no_hp_hash', $phoneHash);
+                        }
+                    })
                     ->orWhere('midtrans_order_id', 'like', "%{$q}%");
             });
         }
@@ -181,7 +190,7 @@ class WaKontrolController extends Controller
 
             $recent = Donasi::whereNotNull('wa_sent_at')
                 ->where('wa_sent_at', '>=', now()->subDays(30))
-                ->whereHas('muzaki', fn ($m) => $m->where('no_hp', $first->muzaki->no_hp))
+                ->whereHas('muzaki', fn ($m) => $m->whereNoHp($first->muzaki->no_hp))
                 ->exists();
 
             if ($recent) {

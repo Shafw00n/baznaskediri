@@ -3,32 +3,38 @@
 namespace App\Http\Controllers\MuzakiUpz;
 
 use App\Enums\DonationStatusEnum;
-use App\Enums\JenisMuzakiEnum;
 use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
-use App\Models\Donasi;
 use App\Models\DonasiBatch;
 use App\Models\Muzaki;
 use App\Models\User;
 use App\Notifications\KasMasukBatchPendingNotification;
-use App\Services\KasMasukImportService;
+use App\Services\KasMasukBatchImportService;
 use App\Services\KasMasukTemplateWriter;
+use App\Support\PiiCrypto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KasMasukMassalController extends Controller
 {
+    private const SESSION_KEY = 'upz_kas_masuk_massal';
+
     public function __construct(
-        private KasMasukImportService $importService,
+        private KasMasukBatchImportService $batchImportService,
         private KasMasukTemplateWriter $templateWriter
     ) {}
+
+    private function ensureLembaga(): Muzaki
+    {
+        $muzaki = $this->getMuzaki();
+        abort_unless($muzaki && $muzaki->isLembaga(), 403, 'Fitur Input Massal hanya tersedia untuk akun Muzaki Lembaga / Instansi (UPZ).');
+
+        return $muzaki;
+    }
 
     /**
      * Halaman input massal kas masuk + riwayat batch UPZ.
@@ -36,10 +42,11 @@ class KasMasukMassalController extends Controller
     public function index(): View
     {
         $user = Auth::user();
+        $muzaki = $this->ensureLembaga();
 
         return view('muzaki-upz.kas-masuk-massal', [
             'user' => $user,
-            'muzaki' => $this->getMuzaki(),
+            'muzaki' => $muzaki,
             'batches' => DonasiBatch::where('uploaded_by', $user->id)
                 ->latest()
                 ->take(10)
@@ -53,6 +60,7 @@ class KasMasukMassalController extends Controller
      */
     public function template(): StreamedResponse
     {
+        $this->ensureLembaga();
         $binary = $this->templateWriter->build();
 
         return response()->streamDownload(
@@ -78,47 +86,18 @@ class KasMasukMassalController extends Controller
         ]);
 
         $user = Auth::user();
-        $muzaki = $this->getMuzaki();
-        abort_if(! $muzaki, 400, 'Data Muzaki Anda tidak ditemukan.');
+        $muzaki = $this->ensureLembaga();
 
         try {
-            $parsed = $this->importService->parse($request->file('file'));
+            $preview = $this->batchImportService->parseAndStage(
+                $request->file('file'),
+                $user,
+                self::SESSION_KEY,
+                $muzaki
+            );
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['file' => $e->getMessage()])->withInput();
         }
-
-        $rows = $parsed['rows'];
-        $summary = $parsed['summary'];
-
-        if ($summary['total_transactions'] === 0) {
-            return back()->withErrors([
-                'file' => 'Tidak ada transaksi valid di file ini. Periksa kembali isian template.',
-            ])->withInput();
-        }
-
-        $file = $request->file('file');
-        $storedPath = Storage::disk('private')->putFile('batch_kas_masuk', $file);
-        if (! $storedPath) {
-            return back()->withErrors(['file' => 'Gagal menyimpan file di server.'])->withInput();
-        }
-
-        $fileHash = (string) hash_file('sha256', (string) $file->getRealPath());
-
-        $duplicateBatch = DonasiBatch::where('file_hash', $fileHash)
-            ->where('uploaded_by', $user->id)
-            ->first();
-
-        $rows = $this->annotateRows($rows);
-
-        session([
-            'massal_rows' => $rows->all(),
-            'massal_summary' => $summary,
-            'massal_file' => [
-                'path' => $storedPath,
-                'name' => $file->getClientOriginalName(),
-                'hash' => $fileHash,
-            ],
-        ]);
 
         return view('muzaki-upz.kas-masuk-massal', [
             'user' => $user,
@@ -127,12 +106,7 @@ class KasMasukMassalController extends Controller
                 ->latest()
                 ->take(10)
                 ->get(),
-            'preview' => [
-                'rows' => $rows,
-                'summary' => $summary,
-                'file_name' => $file->getClientOriginalName(),
-                'duplicate_batch' => $duplicateBatch,
-            ],
+            'preview' => $preview,
         ]);
     }
 
@@ -141,78 +115,44 @@ class KasMasukMassalController extends Controller
      */
     public function commit(Request $request): RedirectResponse
     {
+        $muzaki = $this->ensureLembaga();
+
         $validated = $request->validate([
-            'selected' => ['required', 'array', 'min:1'],
+            'selected' => ['nullable', 'array'],
             'selected.*' => ['integer'],
-        ], [
-            'selected.required' => 'Centang minimal satu baris yang ingin dikirim.',
-            'selected.min' => 'Centang minimal satu baris yang ingin dikirim.',
+            'selected_json' => ['nullable', 'string'],
         ]);
 
-        $rows = collect(session('massal_rows', []));
-        $fileMeta = session('massal_file');
+        $selectedRows = $this->batchImportService->extractSelectedRowNumbers(
+            $validated['selected'] ?? null,
+            $validated['selected_json'] ?? null
+        );
+        if ($selectedRows === []) {
+            return back()->withErrors(['selected' => 'Centang minimal satu baris yang ingin dikirim.']);
+        }
 
-        if ($rows->isEmpty() || ! is_array($fileMeta)) {
+        try {
+            $result = $this->batchImportService->commitStaged(
+                self::SESSION_KEY,
+                $selectedRows,
+                Auth::user(),
+                [
+                    'upz_muzaki' => $muzaki,
+                    'status' => DonationStatusEnum::PENDING,
+                    'metode' => null,
+                    'catatan_suffix' => 'Input massal UPZ: '.$muzaki->nama,
+                ]
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['selected' => $e->getMessage()]);
+        }
+
+        if ($result === null) {
             return redirect()->route('muzaki-upz.massal.index')
                 ->withErrors(['file' => 'Sesi upload sudah berakhir. Silakan upload ulang file Anda.']);
         }
 
-        $selected = array_map('strval', $validated['selected']);
-        $picked = $rows->filter(
-            fn (array $row) => in_array((string) $row['row_number'], $selected, true)
-                && $row['errors'] === []
-                && $row['items'] !== []
-        )->values();
-
-        if ($picked->isEmpty()) {
-            return back()->withErrors(['selected' => 'Tidak ada baris valid yang dipilih.']);
-        }
-
-        $muzaki = $this->getMuzaki();
-        abort_if(! $muzaki, 400, 'Data Muzaki Anda tidak ditemukan.');
-
-        $batch = DB::transaction(function () use ($picked, $fileMeta, $muzaki) {
-            $transactions = (int) $picked->sum(fn (array $row) => count($row['items']));
-            $totalAmount = (float) $picked->sum('total');
-
-            $batch = DonasiBatch::create([
-                'uploaded_by' => Auth::id(),
-                'muzaki_upz_id' => $muzaki->id,
-                'file_name' => (string) $fileMeta['name'],
-                'file_path' => (string) $fileMeta['path'],
-                'file_hash' => (string) $fileMeta['hash'],
-                'total_rows' => $picked->count(),
-                'total_transactions' => $transactions,
-                'total_amount' => $totalAmount,
-                'status' => DonasiBatch::STATUS_PENDING,
-            ]);
-
-            $cache = [];
-            foreach ($picked as $row) {
-                $penyumbang = $this->resolveMuzaki($row['npwz'], $row['nama'], $cache, $muzaki);
-
-                foreach ($row['items'] as $item) {
-                    Donasi::create([
-                        'muzaki_id' => $penyumbang->id,
-                        'created_by' => Auth::id(),
-                        'batch_id' => $batch->id,
-                        'jumlah' => $item['jumlah'],
-                        'jenis_dana' => $item['jenis'],
-                        'tanggal' => $row['tanggal'],
-                        'periode' => $row['periode'] !== '' ? $row['periode'] : null,
-                        'metode' => null,
-                        'status' => DonationStatusEnum::PENDING,
-                        'catatan' => collect([$row['keterangan'], 'Input massal UPZ: '.$muzaki->nama])
-                            ->filter(fn ($v) => is_string($v) && trim($v) !== '')
-                            ->implode("\n"),
-                    ]);
-                }
-            }
-
-            return $batch;
-        });
-
-        session()->forget(['massal_rows', 'massal_summary', 'massal_file']);
+        $batch = $result['batch'];
 
         User::query()
             ->whereIn('role', [RoleEnum::ADMIN->value, RoleEnum::SUPERADMIN->value])
@@ -227,78 +167,6 @@ class KasMasukMassalController extends Controller
     }
 
     /**
-     * Tandai baris: NPWZ dikenal/belum dan kemungkinan duplikat.
-     */
-    private function annotateRows($rows)
-    {
-        $npwzList = $rows->pluck('npwz')->filter(fn ($v) => (string) $v !== '')->unique()->values()->all();
-
-        $knownMuzakis = $npwzList === []
-            ? collect()
-            : Muzaki::whereIn('npwz', $npwzList)->get()->keyBy('npwz');
-
-        $existingKeys = [];
-        $muzakiIds = $knownMuzakis->pluck('id');
-        $tanggalList = $rows->pluck('tanggal')->filter()->unique()->values()->all();
-
-        if ($muzakiIds->isNotEmpty() && $tanggalList !== []) {
-            $existingKeys = Donasi::whereIn('muzaki_id', $muzakiIds->all())
-                ->whereIn('tanggal', $tanggalList)
-                ->get(['muzaki_id', 'tanggal', 'jenis_dana', 'jumlah'])
-                ->mapWithKeys(fn (Donasi $donasi) => [
-                    $donasi->muzaki_id.'|'
-                    .$donasi->tanggal->format('Y-m-d').'|'
-                    .$donasi->jenis_dana->value.'|'
-                    .number_format((float) $donasi->jumlah, 2, '.', '') => true,
-                ])
-                ->all();
-        }
-
-        return $rows->map(function (array $row) use ($knownMuzakis, $existingKeys) {
-            $muzaki = $knownMuzakis->get($row['npwz']);
-            $row['npwz_known'] = $muzaki !== null;
-            $row['muzaki_nama'] = $muzaki?->nama;
-
-            $row['items'] = array_map(function (array $item) use ($muzaki, $row, $existingKeys) {
-                $key = $muzaki === null ? null : $muzaki->id.'|'
-                    .$row['tanggal'].'|'
-                    .$item['jenis'].'|'
-                    .number_format($item['jumlah'], 2, '.', '');
-                $item['duplikat'] = $key !== null && isset($existingKeys[$key]);
-
-                return $item;
-            }, $row['items']);
-
-            return $row;
-        });
-    }
-
-    /**
-     * Resolve muzaki berdasarkan NPWZ; buat baru bila belum terdaftar.
-     *
-     * @param  array<string, Muzaki>  $cache
-     */
-    private function resolveMuzaki(string $npwz, string $nama, array &$cache, Muzaki $upzMuzaki): Muzaki
-    {
-        if (isset($cache[$npwz])) {
-            return $cache[$npwz];
-        }
-
-        $muzaki = Muzaki::where('npwz', $npwz)->first();
-
-        if (! $muzaki) {
-            $muzaki = Muzaki::create([
-                'npwz' => $npwz,
-                'nama' => Str::limit($nama, 255, ''),
-                'jenis' => JenisMuzakiEnum::INDIVIDU,
-                'lembaga_instansi' => $upzMuzaki->nama,
-            ]);
-        }
-
-        return $cache[$npwz] = $muzaki;
-    }
-
-    /**
      * Dapatkan record Muzaki untuk user yang sedang login.
      */
     private function getMuzaki(): ?Muzaki
@@ -309,8 +177,18 @@ class KasMasukMassalController extends Controller
             return $user->muzaki;
         }
 
-        $muzaki = Muzaki::where('email', $user->email)
-            ->orWhere('no_hp', $user->email)
+        $emailHash = PiiCrypto::hashEmail($user->email);
+        $phoneHash = PiiCrypto::hashPhone($user->email);
+
+        $muzaki = Muzaki::query()
+            ->where(function ($q) use ($emailHash, $phoneHash) {
+                if ($emailHash !== null) {
+                    $q->where('email_hash', $emailHash);
+                }
+                if ($phoneHash !== null) {
+                    $q->orWhere('no_hp_hash', $phoneHash);
+                }
+            })
             ->first();
 
         if ($muzaki && ! $user->muzaki_id) {

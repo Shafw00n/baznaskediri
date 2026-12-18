@@ -7,10 +7,10 @@
     {{-- ═══════════════════════════════════════════════════════════════
          HERO — MUZAKI
     ═══════════════════════════════════════════════════════════════ --}}
-    <section class="relative min-h-[100dvh] flex items-center pb-40 lg:pb-48 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
+    <section class="relative min-h-[calc(100dvh-7rem)] flex items-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 overflow-hidden">
         <div class="absolute inset-0 dot-pattern-dark"></div>
 
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 w-full">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div class="text-white space-y-6 reveal">
                     <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold uppercase tracking-widest">
@@ -55,8 +55,6 @@
 
                 {{-- Stats mini --}}
                 <div class="reveal" style="transition-delay:0.15s">
-                    {{-- TODO: ganti dengan foto asli aktivitas zakat BAZNAS Kota Kediri (1600x900) --}}
-                    <img src="{{ str_starts_with($settings['muzaki_photo'] ?? '', 'http') ? $settings['muzaki_photo'] : asset($settings['muzaki_photo'] ?? 'https://picsum.photos/seed/baznas-muzaki/800/600') }}" alt="Kegiatan penyaluran zakat BAZNAS Kota Kediri" width="800" height="600" loading="lazy" class="w-full h-44 object-cover rounded-3xl border border-white/20 mb-6 shadow-lg">
                     <div class="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-8 space-y-5">
                         <h3 class="text-white font-bold text-lg">Statistik Terkini</h3>
                         <div class="grid grid-cols-2 gap-4">

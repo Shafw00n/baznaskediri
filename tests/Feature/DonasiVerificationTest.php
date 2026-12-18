@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\DonationStatusEnum;
+use App\Enums\PermissionEnum;
 use App\Models\Donasi;
 use App\Models\Muzaki;
 use App\Models\User;
@@ -24,7 +25,13 @@ class DonasiVerificationTest extends TestCase
 
     private function staff(): User
     {
-        return User::factory()->create(['role' => User::ROLE_STAFF]);
+        return User::factory()->create([
+            'role' => User::ROLE_STAFF,
+            'permissions' => [
+                PermissionEnum::VIEW_DONASI->value,
+                PermissionEnum::CREATE_DONASI->value,
+            ],
+        ]);
     }
 
     private function muzaki(): Muzaki

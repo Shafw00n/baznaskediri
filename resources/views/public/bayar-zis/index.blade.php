@@ -32,6 +32,15 @@
     }">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
+            @if (session('error'))
+                <div class="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-sm">
+                    <div class="flex items-center gap-2 font-bold">
+                        <i class="ti ti-alert-triangle text-lg"></i>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-sm">
                     <div class="flex items-center gap-2 font-bold mb-1">
@@ -175,18 +184,28 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1">Alamat (opsional)</label>
-                            <input type="text" name="alamat" value="{{ old('alamat') }}" placeholder="Alamat domisili / kota"
+                            <input type="text" name="alamat" maxlength="500" value="{{ old('alamat') }}" placeholder="Alamat domisili / kota"
                                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                         </div>
                     </div>
 
                     {{-- Doa / Niat --}}
-                    <div class="mt-4 pt-4 border-t border-slate-100 dark:border-neutral-800">
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1">
-                            Doa / Niat ZIS / Catatan Khusus (opsional)
-                        </label>
-                        <textarea name="catatan" rows="2" placeholder="Tuliskan doa atau permohonan kebaikan yang ingin Anda panjatkan..."
+                    <div class="mt-4 pt-4 border-t border-slate-100 dark:border-neutral-800"
+                         x-data="{ count: @js(mb_strlen((string) old('catatan', ''))) }">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300">
+                                Doa / Niat ZIS / Catatan Khusus (opsional)
+                            </label>
+                            <span class="text-[11px] font-medium"
+                                  :class="count >= 450 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400 dark:text-neutral-500'">
+                                <span x-text="count"></span>/500 karakter
+                            </span>
+                        </div>
+                        <textarea name="catatan" rows="2" maxlength="500"
+                            @input="count = $event.target.value.length"
+                            placeholder="Tuliskan doa atau permohonan kebaikan yang ingin Anda panjatkan..."
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">{{ old('catatan') }}</textarea>
+                        <span class="text-[11px] text-slate-400 dark:text-neutral-500 mt-1 block">Maksimal 500 karakter.</span>
                     </div>
                 </div>
 
@@ -211,7 +230,7 @@
                             </span>
                             <div>
                                 <span class="block font-bold text-sm text-slate-900 dark:text-white">Transfer Bank</span>
-                                <span class="block text-[11px] text-slate-500">BSI, Jatim Syariah</span>
+                                <span class="block text-[11px] text-slate-500">Bank Jatim, Bank Jatim Syariah</span>
                             </div>
                         </label>
 
@@ -249,32 +268,58 @@
                         </span>
                         <div class="grid sm:grid-cols-2 gap-3">
                             <div class="p-3.5 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-100 dark:border-neutral-800">
-                                <span class="text-xs text-slate-500 block">Bank Syariah Indonesia (BSI)</span>
-                                <span class="font-mono font-black text-slate-900 dark:text-white text-base">711 777 5556</span>
+                                <span class="text-xs text-slate-500 block">Bank Jatim</span>
+                                <span class="font-mono font-black text-slate-900 dark:text-white text-base">0062200855</span>
                                 <span class="text-[11px] text-slate-400 block">a.n. BAZNAS KOTA KEDIRI</span>
                             </div>
                             <div class="p-3.5 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-100 dark:border-neutral-800">
                                 <span class="text-xs text-slate-500 block">Bank Jatim Syariah</span>
-                                <span class="font-mono font-black text-slate-900 dark:text-white text-base">620 100 8899</span>
+                                <span class="font-mono font-black text-slate-900 dark:text-white text-base">6112010017</span>
                                 <span class="text-[11px] text-slate-400 block">a.n. BAZNAS KOTA KEDIRI</span>
                             </div>
                         </div>
                     </div>
 
                     {{-- QRIS info --}}
-                    <div x-show="metode === 'qris'" class="p-5 rounded-2xl bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-center mb-6">
+                    <div x-show="metode === 'qris'" x-cloak class="p-5 rounded-2xl bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-center mb-6">
                         <span class="text-xs font-bold text-slate-700 dark:text-neutral-200 block mb-2">QRIS BAZNAS KOTA KEDIRI</span>
-                        <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl border shadow-sm flex items-center justify-center">
-                            <div class="text-center">
-                                <i class="ti ti-qrcode text-7xl text-slate-800"></i>
-                                <span class="block text-[10px] font-bold text-slate-600 mt-1">NMID: ID1020030040050</span>
+                        <div class="w-full max-w-md mx-auto bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm" style="max-width: 28rem;">
+                            <a href="{{ asset('img/qris-baznas.webp') }}" target="_blank" rel="noopener noreferrer" title="Klik untuk memperbesar QRIS">
+                                <img src="{{ asset('img/qris-baznas.webp') }}"
+                                    alt="QRIS BAZNAS Kota Kediri - NMID ID2020038150104"
+                                    class="w-full h-auto rounded-xl object-contain"
+                                    loading="lazy">
+                            </a>
+                            <span class="block text-[11px] font-bold text-slate-700 mt-2">NMID: ID2020038150104</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-neutral-400 mt-2.5">
+                            Scan dengan aplikasi perbankan atau e-wallet, lalu pastikan nama merchant tertera <strong class="text-slate-700 dark:text-neutral-200">BAZNAS KOTA KEDIRI</strong>.
+                        </p>
+                    </div>
+
+                    {{-- Midtrans info --}}
+                    <div x-show="metode === 'midtrans'" x-cloak class="p-5 rounded-2xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 mb-6">
+                        <div class="flex items-start gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
+                                <i class="ti ti-credit-card text-xl"></i>
+                            </span>
+                            <div>
+                                <span class="block text-sm font-bold text-purple-950 dark:text-purple-100">
+                                    Pembayaran Online Otomatis via Midtrans
+                                    @if (! config('midtrans.is_production'))
+                                        <span class="ml-1.5 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800">Mode Sandbox</span>
+                                    @endif
+                                </span>
+                                <p class="text-xs text-purple-900/80 dark:text-purple-200/80 mt-1 leading-relaxed">
+                                    Mendukung Virtual Account (BCA, BRI, BNI, Mandiri, Permata), QRIS, GoPay, ShopeePay, OVO, dan Kartu.
+                                    Klik tombol <strong>Konfirmasi &amp; Tunaikan ZIS Sekarang</strong> di bawah untuk langsung diarahkan ke halaman pembayaran Midtrans (tidak perlu unggah bukti transfer manual).
+                                </p>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-500 mt-2">Dapat di-scan dengan semua aplikasi perbankan & dompet digital</p>
                     </div>
 
                     {{-- Upload Bukti Transfer --}}
-                    <div>
+                    <div x-show="metode !== 'midtrans'" x-cloak>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
                             <i class="ti ti-upload text-base text-emerald-600"></i>
                             Unggah Bukti Transfer / Resi (opsional namun dianjurkan)

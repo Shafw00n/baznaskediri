@@ -13,9 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: ['midtrans/notification']);
         $middleware->alias([
+            'amil' => \App\Http\Middleware\EnsureAmil::class,
             'muzaki_upz' => \App\Http\Middleware\EnsureMuzakiUpz::class,
+            'mustahik' => \App\Http\Middleware\EnsureMustahik::class,
         ]);
     })
     ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule): void {

@@ -528,9 +528,9 @@
                             Penerima Bantuan
                         </div>
                         <h3 class="font-display font-extrabold text-3xl mb-3">Saya Mustahik</h3>
-                        <p class="text-teal-100 text-sm leading-relaxed mb-6">Ajukan permohonan bantuan kepada BAZNAS Kota Kediri. Kami siap membantu masyarakat yang membutuhkan melalui berbagai program.</p>
+                        <p class="text-teal-100 text-sm leading-relaxed mb-5">Ajukan permohonan bantuan khusus warga Kota Kediri melalui Portal Mustahik BAZNAS Kota Kediri. <strong>Khusus Ibnu Sabil (musafir)</strong> yang sedang berada di Kota Kediri dilayani langsung melalui WhatsApp resmi kami.</p>
                         <div class="flex flex-wrap gap-2 mb-8">
-                            @foreach(['Fakir', 'Miskin', 'Muallaf', 'Gharim', 'Ibnu Sabil'] as $asnaf)
+                            @foreach(['Fakir', 'Miskin', 'Muallaf', 'Gharim', 'Fi Sabilillah'] as $asnaf)
                             <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-teal-100">{{ $asnaf }}</span>
                             @endforeach
                         </div>
@@ -554,7 +554,16 @@
                 <h2 class="font-display font-extrabold text-3xl lg:text-4xl text-slate-900 dark:text-neutral-100">Program Unggulan Kami</h2>
                 <p class="mt-3 text-slate-500 dark:text-neutral-400 text-base max-w-xl mx-auto">Berbagai program dirancang untuk menjangkau seluruh lapisan masyarakat yang membutuhkan</p>
             </div>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            @php
+                $progCount = $programs->count();
+                $progGridClass = match (true) {
+                    $progCount === 1 => 'max-w-md mx-auto',
+                    $progCount === 2 => 'sm:grid-cols-2 max-w-4xl mx-auto',
+                    $progCount % 4 === 0 || $progCount >= 7 => 'sm:grid-cols-2 lg:grid-cols-4',
+                    default => 'sm:grid-cols-2 lg:grid-cols-3',
+                };
+            @endphp
+            <div class="grid {{ $progGridClass }} gap-6">
                 @foreach($programs as $i => $program)
                 <a href="{{ route('landing.program.show', $program->slug) }}"
                    class="reveal bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200 dark:border-neutral-700 hover:border-emerald-300 hover:shadow-lg transition-all overflow-hidden group flex flex-col"

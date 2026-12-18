@@ -28,7 +28,7 @@ class UpdatePenyaluranRequest extends FormRequest
             'jenis_bantuan' => 'required|string|max:255',
             'kategori_program' => 'nullable|string|max:255',
             'program_id' => 'nullable|exists:programs,id',
-            'sumber_dana' => ['nullable', \Illuminate\Validation\Rule::in(['zakat', 'infaq', 'sedekah', 'lainnya'])],
+            'sumber_dana' => ['nullable', \Illuminate\Validation\Rule::in(['zakat', 'ist', 'istt', 'infaq', 'sedekah', 'lainnya'])],
             'asnaf' => 'nullable|string|max:100',
             'keterangan' => 'nullable|string',
             'tanggal' => 'required|date',

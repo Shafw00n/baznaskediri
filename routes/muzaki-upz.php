@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Auth\WhatsAppPasswordResetController;
 use App\Http\Controllers\MuzakiUpz\AuthController;
 use App\Http\Controllers\MuzakiUpz\DashboardController;
 use App\Http\Controllers\MuzakiUpz\KasMasukMassalController;
 use App\Http\Controllers\MuzakiUpz\RegisterController;
 use App\Http\Middleware\PreventBackHistory;
+use App\Services\WhatsAppPasswordResetService;
 use Illuminate\Support\Facades\Route;
 
 // ─── Guest Routes (Muzaki UPZ Portal) ───────────────────────────────────────
@@ -14,6 +16,21 @@ Route::prefix('muzaki-upz')->name('muzaki-upz.')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])
             ->middleware('throttle:5,1')
             ->name('login.store');
+
+        Route::get('/forgot-password', [WhatsAppPasswordResetController::class, 'showRequestForm'])
+            ->defaults('portal', WhatsAppPasswordResetService::PORTAL_MUZAKI_UPZ)
+            ->name('password.request');
+        Route::post('/forgot-password', [WhatsAppPasswordResetController::class, 'sendResetLink'])
+            ->middleware('throttle:5,1,wa-reset-request')
+            ->defaults('portal', WhatsAppPasswordResetService::PORTAL_MUZAKI_UPZ)
+            ->name('password.wa');
+        Route::get('/reset-password/{token}', [WhatsAppPasswordResetController::class, 'showResetForm'])
+            ->defaults('portal', WhatsAppPasswordResetService::PORTAL_MUZAKI_UPZ)
+            ->name('password.reset');
+        Route::post('/reset-password', [WhatsAppPasswordResetController::class, 'resetPassword'])
+            ->middleware('throttle:10,1,wa-reset-submit')
+            ->defaults('portal', WhatsAppPasswordResetService::PORTAL_MUZAKI_UPZ)
+            ->name('password.update');
 
         Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
         Route::post('/register', [RegisterController::class, 'store'])
@@ -31,7 +48,6 @@ Route::prefix('muzaki-upz')
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/riwayat', [DashboardController::class, 'riwayat'])->name('riwayat');
-        Route::get('/kuitansi/{donasi}', [DashboardController::class, 'kuitansi'])->name('kuitansi');
         Route::get('/bayar', [DashboardController::class, 'bayar'])->name('bayar');
         Route::post('/bayar', [DashboardController::class, 'prosesBayar'])->name('bayar.store');
         Route::get('/kas-masuk-massal', [KasMasukMassalController::class, 'index'])->name('massal.index');

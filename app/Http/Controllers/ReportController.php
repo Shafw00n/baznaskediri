@@ -7,6 +7,8 @@ use App\Enums\PermissionEnum;
 use App\Models\Donasi;
 use App\Models\Mustahik;
 use App\Models\Penyaluran;
+use App\Services\KasKeluarSimbaExportWriter;
+use App\Services\KasMasukSimbaExportWriter;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
@@ -89,8 +91,12 @@ class ReportController extends Controller
         ));
     }
 
-    public function export(Request $request)
-    {
+    public function export(
+        Request $request,
+        KasMasukSimbaExportWriter $kasMasukSimbaWriter,
+        KasKeluarSimbaExportWriter $kasKeluarSimbaWriter
+    ) {
+        abort_unless($request->user()->hasPermission(PermissionEnum::VIEW_LAPORAN), 403);
         abort_unless($request->user()->hasPermission(PermissionEnum::EXPORT_DATA), 403);
 
         $dari = $request->date('dari') ?? now()->startOfYear();
@@ -99,6 +105,35 @@ class ReportController extends Controller
         $kategoriProgram = $request->get('kategori_program');
         $effectiveStatus = DonationStatusEnum::tryFrom((string) $request->get('status'))?->value
             ?? DonationStatusEnum::APPROVED->value;
+        $format = (string) $request->get('format', 'csv');
+
+        if ($format === 'simba_kas_masuk') {
+            $masuk = Donasi::with('muzaki')->whereBetween('tanggal', [$dari, $sampai])
+                ->when($jenisDana, fn ($q) => $q->where('jenis_dana', $jenisDana))
+                ->where('status', $effectiveStatus)
+                ->orderBy('tanggal')
+                ->orderBy('id')
+                ->get();
+
+            return response($kasMasukSimbaWriter->build($masuk), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="'.KasMasukSimbaExportWriter::FILE_PREFIX.$dari->format('Ymd').'-'.$sampai->format('Ymd').'.xlsx"',
+            ]);
+        }
+
+        if ($format === 'simba_kas_keluar') {
+            $keluar = Penyaluran::with('mustahik', 'program')->whereBetween('tanggal', [$dari, $sampai])
+                ->when($kategoriProgram, fn ($q) => $q->where('kategori_program', $kategoriProgram))
+                ->where('status', $effectiveStatus)
+                ->orderBy('tanggal')
+                ->orderBy('id')
+                ->get();
+
+            return response($kasKeluarSimbaWriter->build($keluar), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="'.KasKeluarSimbaExportWriter::FILE_PREFIX.$dari->format('Ymd').'-'.$sampai->format('Ymd').'.xlsx"',
+            ]);
+        }
 
         $masuk = Donasi::with('muzaki')->whereBetween('tanggal', [$dari, $sampai])
             ->when($jenisDana, fn ($q) => $q->where('jenis_dana', $jenisDana))

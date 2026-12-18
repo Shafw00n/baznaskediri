@@ -68,7 +68,8 @@ window.confirmDelete = function(form, message = 'Yakin ingin menghapus?') {
         // Klik "Tidak" / tutup -> batal, tidak melakukan apa-apa
         if (!result.isConfirmed) return;
 
-        const method = (form.querySelector('input[name="_method"]')?.value) || form.method || 'POST';
+        // Kirim via method form asli (POST + _method=DELETE dalam FormData) agar redirect 302 Laravel diikuti sebagai GET, bukan DELETE berulang.
+        const method = (form.getAttribute('method') || form.method || 'POST').toUpperCase();
         const body = new FormData(form);
         const token = document.querySelector('meta[name="csrf-token"]')?.content;
 

@@ -145,11 +145,10 @@ class WilayahKediri
      */
     public static function normalizeKecamatan(string $kec): string
     {
-        $upper = strtoupper(trim($kec));
-        if (! str_starts_with($upper, 'KEC.')) {
-            $upper = 'KEC. ' . ltrim($upper, 'KECAMATAN. ');
-        }
-        return $upper;
+        $upper = strtoupper(trim((string) preg_replace('/\s+/', ' ', $kec)));
+        $stripped = trim((string) preg_replace('/^(?:KECAMATAN|KEC)\.?\s*/i', '', $upper));
+
+        return $stripped === '' ? '' : 'KEC. ' . $stripped;
     }
 
     /**
@@ -157,10 +156,9 @@ class WilayahKediri
      */
     public static function normalizeKelurahan(string $kel): string
     {
-        $upper = strtoupper(trim($kel));
-        if (! str_starts_with($upper, 'KEL.')) {
-            $upper = 'KEL. ' . ltrim($upper, 'KELURAHAN. ');
-        }
-        return $upper;
+        $upper = strtoupper(trim((string) preg_replace('/\s+/', ' ', $kel)));
+        $stripped = trim((string) preg_replace('/^(?:KELURAHAN|KEL)\.?\s*/i', '', $upper));
+
+        return $stripped === '' ? '' : 'KEL. ' . $stripped;
     }
 }

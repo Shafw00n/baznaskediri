@@ -20,7 +20,7 @@
                         Total: <strong>{{ $donasis->total() }}</strong> transaksi.
                     </p>
                     <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-2">
-                        <i class="ti ti-circle-check"></i> Pesan <strong>dikirim langsung</strong> via Fonnte (tanpa antrean). Pastikan device Fonnte terhubung dan kuota aktif — cek log bila WA tidak masuk.
+                        <i class="ti ti-circle-check"></i> Pesan <strong>dikirim langsung</strong> via gateway WhatsApp aktif ({{ strtoupper((string) config('services.whatsapp.driver', 'fonnte')) }}). Pastikan device terhubung dan kuota aktif — cek log bila WA tidak masuk.
                     </p>
                 </div>
             </div>

@@ -39,6 +39,8 @@ class MidtransService
         $grossAmount = (int) round((float) $donasi->jumlah);
         $orderId = 'ZIS-' . $donasi->id . '-' . strtoupper(Str::random(8));
 
+        $customer = $this->sanitizeCustomerDetails($customerDetails);
+
         try {
             $donasi->midtrans_order_id = $orderId;
             $donasi->save();
@@ -59,11 +61,7 @@ class MidtransService
                     'quantity' => 1,
                     'name' => Str::limit($donasi->jenis_dana->label(), 45, ''),
                 ]],
-                'customer_details' => array_filter([
-                    'first_name' => Str::limit($customerDetails['first_name'] ?? 'Muzaki', 45, ''),
-                    'email' => $customerDetails['email'] ?? null,
-                    'phone' => $customerDetails['phone'] ?? null,
-                ], fn ($v) => $v !== null && $v !== ''),
+                'customer_details' => $customer,
                 'callbacks' => $callbacks,
             ]);
 
@@ -167,6 +165,47 @@ class MidtransService
         }
 
         return null;
+    }
+
+    /**
+     * Bersihkan customer_details agar Midtrans API tidak menolak format email/telepon yang tidak valid.
+     *
+     * @param  array{first_name?: ?string, email?: ?string, phone?: ?string}  $customerDetails
+     * @return array<string, string>
+     */
+    public function sanitizeCustomerDetails(array $customerDetails): array
+    {
+        $firstName = trim((string) ($customerDetails['first_name'] ?? ''));
+        $rawEmail = trim((string) ($customerDetails['email'] ?? ''));
+        $validEmail = $this->isPublicEmailFormat($rawEmail) ? $rawEmail : null;
+        $rawPhone = (string) preg_replace('/[^0-9+]/', '', (string) ($customerDetails['phone'] ?? ''));
+        $validPhone = strlen($rawPhone) >= 8 && strlen($rawPhone) <= 20 ? $rawPhone : null;
+
+        return array_filter([
+            'first_name' => Str::limit($firstName !== '' ? $firstName : 'Muzaki', 45, ''),
+            'email' => $validEmail,
+            'phone' => $validPhone,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    private function isPublicEmailFormat(string $email): bool
+    {
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $domain = strtolower((string) substr(strrchr($email, '@') ?: '', 1));
+        if ($domain === '' || ! str_contains($domain, '.')) {
+            return false;
+        }
+
+        foreach (['.baznas-kediri', '.local', '.localhost', '.internal', '.test', '.invalid'] as $blockedSuffix) {
+            if (str_ends_with($domain, $blockedSuffix)) {
+                return false;
+            }
+        }
+
+        return preg_match('/\.[a-z]{2,10}$/', $domain) === 1;
     }
 
     /**

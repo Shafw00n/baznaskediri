@@ -40,36 +40,58 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-6">
 
+            {{-- Toolbar Judul & Aksi Utama --}}
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-gray-100">
+                <div>
+                    <h2 class="text-base font-bold text-gray-900">Daftar Transaksi Kas Masuk</h2>
+                    <p class="text-xs text-gray-500">Pantau penerimaan zakat, infak, sedekah, serta hasil import Excel.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('donasis.export', array_merge(request()->query(), ['format' => 'simba'])) }}"
+                        class="inline-flex items-center px-3.5 py-2 bg-green-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-green-800 transition">
+                        <i class="ti ti-file-spreadsheet mr-2"></i> Export SIMBA (.xlsx)
+                    </a>
+                    <a href="{{ route('donasis.export', array_merge(request()->query(), ['format' => 'csv'])) }}"
+                        class="inline-flex items-center px-3 py-2 bg-green-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-green-700 transition">
+                        <i class="ti ti-download mr-1.5"></i> CSV
+                    </a>
+                    @can('create', \App\Models\Donasi::class)
+                        <a href="{{ route('donasis.import') }}"
+                            class="inline-flex items-center px-3.5 py-2 bg-sky-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-sky-700 transition">
+                            <i class="ti ti-file-upload mr-2"></i>{{ __('Import Excel') }}
+                        </a>
+                        <a href="{{ route('donasis.create') }}"
+                            class="inline-flex items-center px-4 py-2 bg-emerald-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-800 transition">
+                            <i class="ti ti-plus mr-2"></i>{{ __('Tambah Donasi') }}
+                        </a>
+                    @endcan
+                </div>
+            </div>
+
             {{-- Filter --}}
             <form method="GET" action="{{ route('donasis.index') }}" class="space-y-3 mb-5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" name="search" value="{{ $search }}"
-                            placeholder="Cari nama / NPWZ / NIK / HP / Order ID / nominal"
-                            class="w-72 rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-xs">
-                        <select name="status" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
-                            <option value="">Semua Status</option>
-                            @foreach (\App\Enums\DonationStatusEnum::options() as $value => $label)
-                                <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        <select name="jenis_dana" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
-                            <option value="">Semua Jenis Dana</option>
-                            @foreach ($jenisOptions as $value => $label)
-                                <option value="{{ $value }}" @selected($jenis === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        <select name="metode" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
-                            <option value="">Semua Metode</option>
-                            @foreach ($metodeOptions as $value => $label)
-                                <option value="{{ $value }}" @selected($metode === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <a href="{{ route('donasis.create') }}"
-                        class="inline-flex items-center px-4 py-2 bg-emerald-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-800">
-                        <i class="ti ti-plus mr-2"></i>{{ __('Tambah Donasi') }}
-                    </a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" name="search" value="{{ $search }}"
+                        placeholder="Cari nama / NPWZ / NIK / HP / Order ID / nominal"
+                        class="w-full sm:w-72 rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-xs">
+                    <select name="status" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="">Semua Status</option>
+                        @foreach (\App\Enums\DonationStatusEnum::options() as $value => $label)
+                            <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <select name="jenis_dana" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="">Semua Jenis Dana</option>
+                        @foreach ($jenisOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($jenis === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <select name="metode" class="rounded-md border-gray-300 shadow-sm text-xs focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="">Semua Metode</option>
+                        @foreach ($metodeOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($metode === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -106,10 +128,6 @@
                     @if ($hasFilter)
                         <a href="{{ route('donasis.index') }}" class="text-xs text-gray-500 hover:text-emerald-600 underline">Reset</a>
                     @endif
-                    <a href="{{ route('donasis.export', request()->query()) }}"
-                        class="ml-auto inline-flex items-center px-3 py-2 bg-green-600 rounded-md text-xs font-semibold text-white hover:bg-green-700">
-                        <i class="ti ti-download mr-1.5"></i> Export CSV
-                    </a>
                 </div>
             </form>
 

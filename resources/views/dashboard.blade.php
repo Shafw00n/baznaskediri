@@ -68,7 +68,9 @@
                             <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-700"></span> Pengumpulan</span>
                             <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Penyaluran</span>
                         </div>
-                        <a href="{{ route('donasis.index') }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">Lihat Detail</a>
+                        @if (auth()->user()?->hasPermission(\App\Enums\PermissionEnum::VIEW_DONASI))
+                            <a href="{{ route('donasis.index') }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">Lihat Detail</a>
+                        @endif
                     </div>
                     <div class="relative overflow-hidden rounded-[1.5rem] border border-slate-100 bg-slate-50 p-5">
                         <svg viewBox="0 0 600 280" class="w-full overflow-visible">
@@ -150,30 +152,49 @@
                                 <span class="inline-flex h-2.5 w-2.5 animate-pulse rounded-full bg-amber-500"></span>
                             @endif
                         </div>
+                        @php
+                            $dashUser = auth()->user();
+                            $dashCanPermohonan = $dashUser?->hasPermission(\App\Enums\PermissionEnum::VIEW_PERMOHONANS) ?? false;
+                            $dashCanDonasi = $dashUser?->hasPermission(\App\Enums\PermissionEnum::VIEW_DONASI) ?? false;
+                            $dashCanPenyaluran = $dashUser?->hasPermission(\App\Enums\PermissionEnum::VIEW_PENYALURAN) ?? false;
+                            $dashQueueUrl = $dashCanPermohonan
+                                ? route('permohonans.index')
+                                : ($dashCanDonasi
+                                    ? route('donasis.index', ['status' => 'pending'])
+                                    : ($dashCanPenyaluran ? route('penyalurans.index', ['status' => 'pending']) : null));
+                        @endphp
                         <div class="divide-y divide-slate-100">
-                            <a href="{{ route('permohonans.index') }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
-                                <i class="ti ti-user-check text-base text-emerald-600"></i>
-                                <span class="flex-1 text-sm font-medium text-slate-700">Permohonan santunan</span>
-                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingMustahik'] }}</span>
-                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
-                            </a>
-                            <a href="{{ route('donasis.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
-                                <i class="ti ti-arrow-up-circle text-base text-emerald-600"></i>
-                                <span class="flex-1 text-sm font-medium text-slate-700">Penerimaan dana</span>
-                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingDonasi'] }}</span>
-                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
-                            </a>
-                            <a href="{{ route('penyalurans.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
-                                <i class="ti ti-arrow-down-circle text-base text-amber-600"></i>
-                                <span class="flex-1 text-sm font-medium text-slate-700">Penyaluran dana</span>
-                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">{{ $t['pendingPenyaluran'] }}</span>
-                                <i class="ti ti-chevron-right text-sm text-slate-300"></i>
-                            </a>
+                            @if ($dashCanPermohonan)
+                                <a href="{{ route('permohonans.index') }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                    <i class="ti ti-user-check text-base text-emerald-600"></i>
+                                    <span class="flex-1 text-sm font-medium text-slate-700">Permohonan santunan</span>
+                                    <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingMustahik'] }}</span>
+                                    <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                                </a>
+                            @endif
+                            @if ($dashCanDonasi)
+                                <a href="{{ route('donasis.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                    <i class="ti ti-arrow-up-circle text-base text-emerald-600"></i>
+                                    <span class="flex-1 text-sm font-medium text-slate-700">Penerimaan dana</span>
+                                    <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{{ $t['pendingDonasi'] }}</span>
+                                    <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                                </a>
+                            @endif
+                            @if ($dashCanPenyaluran)
+                                <a href="{{ route('penyalurans.index', ['status' => 'pending']) }}" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50">
+                                    <i class="ti ti-arrow-down-circle text-base text-amber-600"></i>
+                                    <span class="flex-1 text-sm font-medium text-slate-700">Penyaluran dana</span>
+                                    <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">{{ $t['pendingPenyaluran'] }}</span>
+                                    <i class="ti ti-chevron-right text-sm text-slate-300"></i>
+                                </a>
+                            @endif
                         </div>
-                        <a href="{{ route('permohonans.index') }}"
-                           class="block bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
-                            Buka Antrian Verifikasi
-                        </a>
+                        @if ($dashQueueUrl)
+                            <a href="{{ $dashQueueUrl }}"
+                               class="block bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+                                Buka Antrian Verifikasi
+                            </a>
+                        @endif
                     </div>
                 </div>
             </aside>
@@ -187,8 +208,12 @@
                     <p class="mt-1 text-xs text-slate-500">5 transaksi kas terakhir</p>
                 </div>
                 <div class="flex gap-3">
-                    <a href="{{ route('donasis.create') }}" class="rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-700/10 transition hover:bg-emerald-800">Tambah Penerimaan</a>
-                    <a href="{{ route('penyalurans.create') }}" class="rounded-full bg-amber-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-amber-600/10 transition hover:bg-amber-700">Tambah Penyaluran</a>
+                    @can('create', \App\Models\Donasi::class)
+                        <a href="{{ route('donasis.create') }}" class="rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-700/10 transition hover:bg-emerald-800">Tambah Penerimaan</a>
+                    @endcan
+                    @can('create', \App\Models\Penyaluran::class)
+                        <a href="{{ route('penyalurans.create') }}" class="rounded-full bg-amber-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-amber-600/10 transition hover:bg-amber-700">Tambah Penyaluran</a>
+                    @endcan
                 </div>
             </div>
             <div class="overflow-x-auto">

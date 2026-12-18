@@ -11,6 +11,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Donasi extends Model
 {
+    /**
+     * Token HMAC untuk URL tanda terima publik (mencegah penelusuran ID berurutan / IDOR).
+     */
+    public function receiptToken(): string
+    {
+        return substr(hash_hmac('sha256', 'donasi-receipt:'.$this->getKey(), (string) config('app.key')), 0, 40);
+    }
+
+    public function successUrl(): string
+    {
+        return route('public.bayar-zis.success', ['donasi' => $this->getKey(), 'token' => $this->receiptToken()]);
+    }
+
     use HasAuditLog, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';

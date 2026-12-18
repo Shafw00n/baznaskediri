@@ -19,6 +19,9 @@ class DashboardController extends Controller
         if (auth()->user()?->isMuzakiUpz()) {
             return redirect()->route('muzaki-upz.dashboard');
         }
+        if (auth()->user()?->isMustahik()) {
+            return redirect()->route('portal-mustahik.dashboard');
+        }
         $dashboard = [
             'totals' => $this->totals(),
             'muzakkiData' => $this->muzakkiData(),

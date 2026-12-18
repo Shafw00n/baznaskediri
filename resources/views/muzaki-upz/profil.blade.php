@@ -66,7 +66,7 @@
                         </label>
                         <input type="email" name="email" value="{{ old('email', $user->email) }}" required
                                class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
-                        <span class="block text-[10px] text-slate-400 dark:text-neutral-500 mt-1">Gunakan email aktif Anda — email ini dipakai untuk login dan menerima kuitansi.</span>
+                        <span class="block text-[10px] text-slate-400 dark:text-neutral-500 mt-1">Mengubah email login membutuhkan verifikasi Kata Sandi Saat Ini di bawah.</span>
                     </div>
 
                     <div>
@@ -114,38 +114,60 @@
                 </div>
             </div>
 
-            {{-- 2. Ganti Kata Sandi --}}
+            {{-- 2. Ganti Kata Sandi & Verifikasi Keamanan --}}
             <div>
                 <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white pb-3 border-b border-slate-100 dark:border-neutral-700 mb-4 flex items-center gap-2">
                     <i class="ti ti-lock text-emerald-600"></i>
-                    Ganti Kata Sandi (Kosongkan jika tidak ingin mengubah)
+                    Ganti Kata Sandi / Verifikasi Ubah Email
                 </h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                    <div>
+                    <div x-data="{ show: false }">
                         <label class="block font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider text-[11px] mb-1">
                             Kata Sandi Saat Ini
                         </label>
-                        <input type="password" name="current_password" placeholder="••••••••"
-                               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                        <div class="relative">
+                            <input :type="show ? 'text' : 'password'" name="current_password" placeholder="Wajib bila ubah sandi / email"
+                                   class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                            <button type="button" @click="show = !show" tabindex="-1" aria-label="Tampilkan atau sembunyikan kata sandi"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200">
+                                <i class="ti text-sm" :class="show ? 'ti-eye-off' : 'ti-eye'"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div>
+                    <div x-data="{ show: false }">
                         <label class="block font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider text-[11px] mb-1">
                             Kata Sandi Baru
                         </label>
-                        <input type="password" name="password" placeholder="Min. 6 karakter"
-                               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                        <div class="relative">
+                            <input :type="show ? 'text' : 'password'" name="password" minlength="8" placeholder="Min. 8 karakter"
+                                   class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                            <button type="button" @click="show = !show" tabindex="-1" aria-label="Tampilkan atau sembunyikan kata sandi"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200">
+                                <i class="ti text-sm" :class="show ? 'ti-eye-off' : 'ti-eye'"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div>
+                    <div x-data="{ show: false }">
                         <label class="block font-bold text-slate-700 dark:text-neutral-300 uppercase tracking-wider text-[11px] mb-1">
                             Konfirmasi Sandi Baru
                         </label>
-                        <input type="password" name="password_confirmation" placeholder="Ulangi sandi baru"
-                               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                        <div class="relative">
+                            <input :type="show ? 'text' : 'password'" name="password_confirmation" minlength="8" placeholder="Ulangi sandi baru"
+                                   class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:bg-white focus:border-emerald-600 rounded-xl text-xs outline-none">
+                            <button type="button" @click="show = !show" tabindex="-1" aria-label="Tampilkan atau sembunyikan kata sandi"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200">
+                                <i class="ti text-sm" :class="show ? 'ti-eye-off' : 'ti-eye'"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
+                <p class="mt-2.5 text-[11px] text-slate-500 dark:text-neutral-400 flex items-center gap-1.5">
+                    <i class="ti ti-shield-check text-emerald-600"></i>
+                    Kosongkan sandi baru jika tidak ingin mengubah kata sandi. Perubahan sandi/email otomatis memutus sesi di perangkat lain.
+                </p>
             </div>
 
             {{-- Submit --}}

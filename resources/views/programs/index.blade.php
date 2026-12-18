@@ -27,9 +27,46 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Informasi Lebih Lanjut (Halaman Detail)</label>
-                        <textarea name="informasi_lengkap" rows="4" placeholder="Tujuan program, sasaran penerima manfaat, syarat pengajuan, mekanisme penyaluran..."
+                        <textarea name="informasi_lengkap" rows="3" placeholder="Tujuan program, sasaran penerima manfaat, syarat pengajuan, mekanisme penyaluran..."
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">{{ old('informasi_lengkap') }}</textarea>
                         @error('informasi_lengkap')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Ketentuan (1 baris per poin)</label>
+                            <textarea name="ketentuan" rows="2" placeholder="1. Warga Kota Kediri&#10;2. Tergolong asnaf miskin"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-xs">{{ old('ketentuan') }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Persyaratan (1 baris per poin)</label>
+                            <textarea name="persyaratan" rows="3" placeholder="1. Surat Permohonan&#10;2. KTP & KK&#10;3. SKTM Kelurahan"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-xs">{{ old('persyaratan') }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-800 cursor-pointer">
+                            <input type="checkbox" name="is_recurring" value="1" @checked(old('is_recurring'))
+                                class="rounded border-gray-300 text-emerald-600">
+                            Program Berkelanjutan Bulanan (Fakir — bebas batas 1x/tahun)
+                        </label>
+                        <div>
+                            <label class="block text-[11px] font-medium text-gray-700">Nominal Referensi (opsional)</label>
+                            <input type="number" name="nominal_referensi" min="0" step="1000" value="{{ old('nominal_referensi') }}" placeholder="Mis. 200000"
+                                class="mt-0.5 block w-full rounded-md border-gray-300 shadow-sm text-xs">
+                        </div>
+                        <div class="pt-1 space-y-1">
+                            <span class="block text-[11px] font-semibold text-gray-700">Berkas Tambahan Wajib:</span>
+                            @foreach (\App\Models\Program::EXTRA_DOC_OPTIONS as $docKey => $docLabel)
+                                <label class="flex items-start gap-2 text-[11px] text-gray-700 cursor-pointer">
+                                    <input type="checkbox" name="dokumen_tambahan[]" value="{{ $docKey }}"
+                                        @checked(in_array($docKey, old('dokumen_tambahan', []), true))
+                                        class="mt-0.5 rounded border-gray-300 text-emerald-600">
+                                    <span>{{ $docLabel }}</span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
 
                     <div>
@@ -110,7 +147,12 @@
                                         </div>
                                     </td>
                                     <td class="px-4 py-3">
-                                        <div class="font-semibold text-gray-900">{{ $program->nama }}</div>
+                                        <div class="font-semibold text-gray-900 flex flex-wrap items-center gap-1.5">
+                                            <span>{{ $program->nama }}</span>
+                                            @if ($program->is_recurring)
+                                                <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Berkelanjutan</span>
+                                            @endif
+                                        </div>
                                         <div class="text-xs text-gray-500">{{ Str::limit($program->deskripsi, 60) }}</div>
                                         @if ($program->slug && $program->status->value === 'aktif')
                                             <a href="{{ route('landing.program.show', $program->slug) }}" target="_blank" class="text-[11px] text-emerald-700 hover:underline">

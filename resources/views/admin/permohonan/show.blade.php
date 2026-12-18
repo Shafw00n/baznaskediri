@@ -131,7 +131,7 @@
                         <a href="{{ route('mustahiks.show', $permohonan->mustahik) }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-900 underline">Lihat data mustahik</a>
                     </div>
                 </div>
-            @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::APPROVED)
+            @elseif ($permohonan->status === \App\Enums\StatusPermohonanEnum::APPROVED && Auth::user()?->hasPermission(\App\Enums\PermissionEnum::VERIFY_PERMOHONANS))
                 <form method="POST" action="{{ route('permohonans.convert', $permohonan) }}" class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                     @csrf
                     <p class="text-sm font-semibold text-emerald-800">Daftarkan sebagai Mustahik</p>
@@ -149,7 +149,7 @@
             @endif
 
             @auth
-                @if (Auth::user()->isAdmin() && in_array($permohonan->status->value, [
+                @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::VERIFY_PERMOHONANS) && in_array($permohonan->status->value, [
                     \App\Enums\StatusPermohonanEnum::PENDING_VERIFIKASI->value,
                     \App\Enums\StatusPermohonanEnum::VERIFIED->value,
                 ], true))

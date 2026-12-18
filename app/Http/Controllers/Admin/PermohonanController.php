@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\DonationStatusEnum;
 use App\Enums\KategoriMustahikEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\StatusMustahikEnum;
 use App\Enums\StatusPermohonanEnum;
 use App\Http\Controllers\Controller;
@@ -11,15 +12,22 @@ use App\Models\Mustahik;
 use App\Models\Penyaluran;
 use App\Models\Permohonan;
 use App\Services\AuditService;
+use App\Services\PermohonanSubmissionService;
+use App\Support\PiiCrypto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PermohonanController extends Controller
 {
-    public function __construct(private AuditService $auditService) {}
+    public function __construct(
+        private AuditService $auditService,
+        private PermohonanSubmissionService $submissionService,
+    ) {}
 
     public function index(Request $request)
     {
+        abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_PERMOHONANS), 403);
+
         $permohonans = Permohonan::query()
             ->with('program')
             ->withCount('files')
@@ -31,10 +39,19 @@ class PermohonanController extends Controller
                 }
             })
             ->when($request->filled('q'), function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('reference_number', 'like', '%' . $request->string('q') . '%')
-                        ->orWhere('nama', 'like', '%' . $request->string('q') . '%')
-                        ->orWhere('nik', 'like', '%' . $request->string('q') . '%');
+                $keyword = (string) $request->string('q');
+                $idHash = PiiCrypto::hashId($keyword);
+                $phoneHash = PiiCrypto::hashPhone($keyword);
+
+                $query->where(function ($q) use ($keyword, $idHash, $phoneHash) {
+                    $q->where('reference_number', 'like', '%' . $keyword . '%')
+                        ->orWhere('nama', 'like', '%' . $keyword . '%');
+                    if ($idHash !== null) {
+                        $q->orWhere('nik_hash', $idHash);
+                    }
+                    if ($phoneHash !== null) {
+                        $q->orWhere('no_hp_hash', $phoneHash);
+                    }
                 });
             })
             ->when(in_array($request->get('sort'), ['nama', 'status', 'created_at'], true), function ($query) use ($request) {
@@ -57,8 +74,10 @@ class PermohonanController extends Controller
         return view('admin.permohonan.index', compact('permohonans', 'statuses', 'pendingCount'));
     }
 
-    public function show(Permohonan $permohonan)
+    public function show(Request $request, Permohonan $permohonan)
     {
+        abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_PERMOHONANS), 403);
+
         $permohonan->load(['program', 'verifier', 'files', 'mustahik']);
 
         return view('admin.permohonan.show', compact('permohonan'));
@@ -66,7 +85,7 @@ class PermohonanController extends Controller
 
     public function verify(Request $request, Permohonan $permohonan)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()?->hasPermission(PermissionEnum::VERIFY_PERMOHONANS), 403);
 
         $validated = $request->validate([
             'decision' => 'required|in:approved,rejected',
@@ -77,8 +96,11 @@ class PermohonanController extends Controller
             'auto_kas_keluar' => 'nullable|boolean',
         ]);
 
-        $verified = DB::transaction(function () use ($validated, $permohonan, $request) {
+        $conflictError = null;
+
+        $verified = DB::transaction(function () use ($validated, $permohonan, $request, &$conflictError) {
             $current = Permohonan::query()
+                ->with('program')
                 ->whereKey($permohonan->id)
                 ->lockForUpdate()
                 ->first();
@@ -91,6 +113,20 @@ class PermohonanController extends Controller
             }
 
             if ($validated['decision'] === 'approved') {
+                $conflict = $this->submissionService->findAnnualConflict(
+                    $current->nik,
+                    $current->mustahik_id,
+                    $current->program,
+                    $current->id,
+                    onlyApprovedOrProcessed: true
+                );
+
+                if ($conflict) {
+                    $conflictError = $this->submissionService->formatConflictMessage($conflict, isApproval: true);
+
+                    return false;
+                }
+
                 $nominalDisetujui = isset($validated['nominal_disetujui']) && $validated['nominal_disetujui'] !== ''
                     ? (float) $validated['nominal_disetujui']
                     : (float) ($current->nominal_pengajuan ?? 0);
@@ -104,7 +140,7 @@ class PermohonanController extends Controller
                 // 1. Masukkan / tautkan ke Data Mustahik
                 if (! $current->mustahik_id) {
                     $mustahik = $current->nik
-                        ? Mustahik::withTrashed()->where('nik', $current->nik)->first()
+                        ? Mustahik::withTrashed()->whereNik($current->nik)->first()
                         : null;
 
                     if ($mustahik) {
@@ -196,7 +232,7 @@ class PermohonanController extends Controller
         });
 
         if (! $verified) {
-            return back()->with('error', 'Permohonan sudah diverifikasi sebelumnya.');
+            return back()->with('error', $conflictError ?? 'Permohonan sudah diverifikasi sebelumnya.');
         }
 
         return redirect()->route('permohonans.show', $permohonan)
@@ -207,7 +243,7 @@ class PermohonanController extends Controller
 
     public function convert(Request $request, Permohonan $permohonan)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()?->hasPermission(PermissionEnum::VERIFY_PERMOHONANS), 403);
 
         $validated = $request->validate([
             'kategori' => ['required', 'in:fakir,miskin,lainnya'],
@@ -223,7 +259,7 @@ class PermohonanController extends Controller
 
         DB::transaction(function () use ($validated, $permohonan) {
             $mustahik = $permohonan->nik
-                ? Mustahik::withTrashed()->where('nik', $permohonan->nik)->first()
+                ? Mustahik::withTrashed()->whereNik($permohonan->nik)->first()
                 : null;
 
             if ($mustahik) {

@@ -121,4 +121,97 @@ class WaNotificationServiceTest extends TestCase
 
         $this->assertFalse($result);
     }
+
+    public function test_send_uses_wablas_v2_json_payload_and_combined_secret_authorization_header(): void
+    {
+        config([
+            'services.whatsapp.driver' => 'wablas',
+            'services.whatsapp.enabled' => true,
+            'services.wablas.url' => 'https://sby.wablas.com',
+            'services.wablas.token' => 'wablas-token-abc',
+            'services.wablas.secret_key' => 'secret-xyz',
+        ]);
+
+        Http::fake([
+            'https://sby.wablas.com/api/v2/send-message' => Http::response([
+                'status' => true,
+                'message' => 'queued',
+                'data' => [
+                    'messages' => [['id' => 'wb-999']],
+                ],
+            ], 200),
+        ]);
+
+        $service = new WaNotificationService();
+        $result = $service->sendPasswordResetLink(
+            '0812-3456-7890',
+            'Bu Fatimah',
+            'https://simbaznas.test/portal-mustahik/reset-password/tok?u=5',
+            'Portal Mustahik',
+            60
+        );
+
+        $this->assertTrue($result);
+        $this->assertSame('Wablas', $service->driverName());
+
+        Http::assertSent(function (Request $request): bool {
+            $body = $request->data();
+
+            return $request->url() === 'https://sby.wablas.com/api/v2/send-message'
+                && $request->method() === 'POST'
+                && $request->hasHeader('Authorization', 'wablas-token-abc.secret-xyz')
+                && ($body['data'][0]['phone'] ?? null) === '6281234567890'
+                && str_contains((string) ($body['data'][0]['message'] ?? ''), 'https://simbaznas.test/portal-mustahik/reset-password/tok?u=5');
+        });
+    }
+
+    public function test_send_supports_wablas_v1_form_endpoint_without_secret_key(): void
+    {
+        config([
+            'services.whatsapp.driver' => 'wablas',
+            'services.whatsapp.enabled' => true,
+            'services.wablas.url' => 'https://sby.wablas.com/api/send-message',
+            'services.wablas.token' => 'wablas-token-only',
+            'services.wablas.secret_key' => '',
+        ]);
+
+        Http::fake([
+            'https://sby.wablas.com/api/send-message' => Http::response([
+                'status' => true,
+            ], 200),
+        ]);
+
+        $service = new WaNotificationService();
+        $result = $service->send('085612345678', 'Pesan Wablas v1');
+
+        $this->assertTrue($result);
+
+        Http::assertSent(function (Request $request): bool {
+            return $request->url() === 'https://sby.wablas.com/api/send-message'
+                && $request->hasHeader('Authorization', 'wablas-token-only')
+                && $request['phone'] === '6285612345678'
+                && $request['message'] === 'Pesan Wablas v1';
+        });
+    }
+
+    public function test_send_now_returns_false_when_wablas_quota_exhausted(): void
+    {
+        config([
+            'services.whatsapp.driver' => 'wablas',
+            'services.whatsapp.enabled' => true,
+            'services.wablas.url' => 'https://sby.wablas.com/api/v2/send-message',
+            'services.wablas.token' => 'wablas-token-abc',
+            'services.wablas.secret_key' => 'secret-xyz',
+        ]);
+
+        Http::fake([
+            'https://sby.wablas.com/api/v2/send-message' => Http::response([
+                'status' => false,
+                'message' => 'Device expired / quota exhausted',
+            ], 200),
+        ]);
+
+        $service = new WaNotificationService();
+        $this->assertFalse($service->sendNow('081234567890', 'Halo'));
+    }
 }

@@ -113,13 +113,12 @@
                         <thead>
                             <tr class="bg-slate-50 dark:bg-neutral-900/60 text-slate-500 dark:text-neutral-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-100 dark:border-neutral-700">
                                 <th class="py-4 px-4 w-12 text-center">#</th>
-                                <th class="py-4 px-4">No. Bukti / Tanggal</th>
+                                <th class="py-4 px-4">Tanggal & No. Transaksi</th>
                                 <th class="py-4 px-4">Jenis Transaksi ZIS</th>
                                 <th class="py-4 px-4 text-right">Nominal</th>
                                 <th class="py-4 px-4">Metode Bayar</th>
                                 <th class="py-4 px-4 text-center">Status Kas Masuk</th>
                                 <th class="py-4 px-4">Verifikasi Amil</th>
-                                <th class="py-4 px-4 text-center">Kuitansi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-neutral-700 text-slate-700 dark:text-neutral-200 font-medium">
@@ -185,13 +184,6 @@
                                         @else
                                             <span class="text-slate-400 italic text-[11px]">-</span>
                                         @endif
-                                    </td>
-                                    <td class="py-4 px-4 text-center whitespace-nowrap">
-                                        <a href="{{ route('muzaki-upz.kuitansi', $donasi) }}"
-                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-emerald-600 hover:text-white dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-emerald-600 transition-colors shadow-sm">
-                                            <i class="ti ti-printer text-sm"></i>
-                                            <span>Bukti Setor</span>
-                                        </a>
                                     </td>
                                 </tr>
                             @endforeach

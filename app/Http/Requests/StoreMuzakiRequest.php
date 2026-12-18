@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\JenisMuzakiEnum;
+use App\Rules\UniqueEncrypted;
+use App\Support\PiiCrypto;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,12 +29,12 @@ class StoreMuzakiRequest extends FormRequest
         return [
             'nama' => ['required', 'string', 'max:255'],
             'jenis' => ['required', Rule::enum(JenisMuzakiEnum::class)],
-            'npwp' => ['nullable', 'digits:15', Rule::unique('muzakis', 'npwp')],
+            'npwp' => ['nullable', 'digits:15', new UniqueEncrypted('muzakis', 'npwp_hash', PiiCrypto::TYPE_ID, message: 'NPWP sudah terdaftar.')],
             'nik' => [
                 Rule::requiredIf($this->input('jenis') === JenisMuzakiEnum::INDIVIDU->value),
                 'nullable',
                 'digits:16',
-                Rule::unique('muzakis', 'nik'),
+                new UniqueEncrypted('muzakis', 'nik_hash', PiiCrypto::TYPE_ID, message: 'NIK sudah terdaftar.'),
             ],
             'tempat_lahir' => ['nullable', 'string', 'max:255'],
             'tanggal_lahir' => ['nullable', 'date'],

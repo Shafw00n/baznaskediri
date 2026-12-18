@@ -43,8 +43,16 @@
                         <option value="rejected" @selected($status === 'rejected')>Ditolak</option>
                     </select>
                 </div>
-                <div class="md:col-span-5 flex items-center gap-2">
+                <div class="md:col-span-5 flex flex-wrap items-center gap-2">
                     <x-primary-button><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>{{ __('Terapkan Filter') }}</x-primary-button>
+                    <a href="{{ route('laporan.export', array_merge(request()->query(), ['format' => 'simba_kas_masuk'])) }}"
+                        class="inline-flex items-center px-3.5 py-2 bg-emerald-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-800 transition ease-in-out duration-150">
+                        <i class="ti ti-file-spreadsheet mr-1.5 text-sm"></i> {{ __('SIMBA Kas Masuk (.xlsx)') }}
+                    </a>
+                    <a href="{{ route('laporan.export', array_merge(request()->query(), ['format' => 'simba_kas_keluar'])) }}"
+                        class="inline-flex items-center px-3.5 py-2 bg-amber-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-amber-700 transition ease-in-out duration-150">
+                        <i class="ti ti-file-spreadsheet mr-1.5 text-sm"></i> {{ __('SIMBA Kas Keluar (.xlsx)') }}
+                    </a>
                     <a href="{{ route('laporan.export', request()->query()) }}"
                         class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150">
                         <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>

@@ -9,8 +9,10 @@ use Illuminate\Http\Request;
 
 class LandingCmsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        abort_unless($request->user()?->isAdmin(), 403);
+
         $grouped = LandingPageSetting::allGrouped();
 
         return view('admin.landing-cms.index', compact('grouped'));
@@ -18,6 +20,8 @@ class LandingCmsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->isAdmin(), 403);
+
         $data = $request->except(['_token', '_method']);
 
         // File mentah (image_*) tidak ikut disimpan sebagai nilai teks

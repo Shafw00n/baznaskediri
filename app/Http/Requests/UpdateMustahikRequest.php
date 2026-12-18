@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniqueEncrypted;
+use App\Support\PiiCrypto;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateMustahikRequest extends FormRequest
 {
@@ -37,7 +38,17 @@ class UpdateMustahikRequest extends FormRequest
             'pekerjaan' => 'nullable|string|max:100',
             'penanggung_jawab' => 'nullable|string|max:255',
             'kontak' => 'nullable|string|max:255',
-            'nik' => ['nullable', 'digits:16', Rule::unique('mustahiks', 'nik')->ignore($this->route('mustahik'))],
+            'nik' => [
+                'nullable',
+                'digits:16',
+                new UniqueEncrypted(
+                    'mustahiks',
+                    'nik_hash',
+                    PiiCrypto::TYPE_ID,
+                    ignoreId: is_object($this->route('mustahik')) ? $this->route('mustahik')->id : $this->route('mustahik'),
+                    message: 'NIK sudah terdaftar.'
+                ),
+            ],
             'no_hp' => ['nullable', 'regex:/^(08)\d{8,11}$/'],
             'email' => 'nullable|email|max:255',
             'kategori' => 'required|in:fakir,miskin,lainnya',

@@ -20,10 +20,26 @@
                     </select>
                     <x-primary-button type="submit"><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>{{ __('Cari') }}</x-primary-button>
                 </form>
-                <a href="{{ route('penyalurans.create') }}" class="inline-flex items-center px-4 py-2 bg-emerald-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    {{ __('Tambah Penyaluran') }}
-                </a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('penyalurans.export', array_merge(request()->query(), ['format' => 'simba'])) }}"
+                        class="inline-flex items-center px-3.5 py-2 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded-md shadow-sm transition-colors">
+                        <i class="ti ti-file-spreadsheet mr-1.5 text-sm"></i> Export SIMBA (.xlsx)
+                    </a>
+                    <a href="{{ route('penyalurans.export', array_merge(request()->query(), ['format' => 'csv'])) }}"
+                        class="inline-flex items-center px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-sm transition-colors">
+                        CSV
+                    </a>
+                    @can('create', \App\Models\Penyaluran::class)
+                        <a href="{{ route('penyalurans.migrate') }}"
+                            class="inline-flex items-center px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-md shadow-sm transition-colors">
+                            <i class="ti ti-file-import mr-1.5 text-sm"></i> Import Excel
+                        </a>
+                        <a href="{{ route('penyalurans.create') }}" class="inline-flex items-center px-4 py-2 bg-emerald-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            {{ __('Tambah Penyaluran') }}
+                        </a>
+                    @endcan
+                </div>
             </div>
 
             <div class="overflow-x-auto">

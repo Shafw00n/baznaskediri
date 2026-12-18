@@ -2,15 +2,33 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Notifikasi WhatsApp via Fonnte API (https://api.fonnte.com/send).
- * Aktif jika WA_NOTIF_ENABLED=true dan FONNTE_TOKEN terisi di .env.
+ * Pengirim pesan WhatsApp multi-gateway (Fonnte / Wablas).
+ * Atur WA_DRIVER=fonnte atau WA_DRIVER=wablas dan WA_NOTIF_ENABLED=true di .env.
  */
 class WaNotificationService
 {
+    public function driver(): string
+    {
+        $driver = strtolower(trim((string) config('services.whatsapp.driver', 'fonnte')));
+
+        return in_array($driver, ['fonnte', 'wablas'], true) ? $driver : 'fonnte';
+    }
+
+    public function driverName(): string
+    {
+        return $this->driver() === 'wablas' ? 'Wablas' : 'Fonnte';
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->enabled();
+    }
+
     public function sendDonationThanks(
         string $phone,
         string $nama,
@@ -53,10 +71,31 @@ class WaNotificationService
         return $this->send($phone, $message);
     }
 
+    /**
+     * Kirim tautan atur ulang kata sandi portal pengguna melalui WhatsApp (tanpa email SMTP).
+     */
+    public function sendPasswordResetLink(
+        string $phone,
+        string $nama,
+        string $resetUrl,
+        string $portalLabel,
+        int $expiresMinutes = 60
+    ): bool {
+        $message = "Assalamu'alaikum {$nama},\n\n"
+            . "Kami menerima permintaan atur ulang kata sandi untuk akun *{$portalLabel}* BAZNAS Kota Kediri.\n\n"
+            . "Silakan buka tautan berikut untuk membuat kata sandi baru (berlaku {$expiresMinutes} menit):\n"
+            . "{$resetUrl}\n\n"
+            . "Demi keamanan akun Anda, *jangan bagikan tautan ini kepada siapa pun*, termasuk pihak yang mengaku petugas.\n"
+            . "Abaikan pesan ini apabila Anda tidak merasa meminta atur ulang kata sandi.\n\n"
+            . "- BAZNAS Kota Kediri";
+
+        return $this->send($phone, $message);
+    }
+
     public function send(string $target, string $message): bool
     {
         if (! $this->enabled()) {
-            Log::info('WA notif di-skip (WA_NOTIF_ENABLED=false). Target: ' . $target);
+            Log::info("WA notif [{$this->driverName()}] di-skip (WA_NOTIF_ENABLED=false). Target: {$target}");
 
             return false;
         }
@@ -64,7 +103,7 @@ class WaNotificationService
         try {
             return $this->sendNow($target, $message);
         } catch (\Throwable $e) {
-            Log::error('WA gagal dikirim. Target: ' . $target . ' — ' . $e->getMessage());
+            Log::error("WA [{$this->driverName()}] gagal dikirim ke {$target} — {$e->getMessage()}");
 
             return false;
         }
@@ -72,19 +111,27 @@ class WaNotificationService
 
     public function sendNow(string $target, string $message): bool
     {
-        $endpoint = trim((string) config('services.fonnte.url', 'https://api.fonnte.com/send'));
-        $token = trim((string) config('services.fonnte.token'));
-
-        if ($endpoint === '' || $token === '') {
-            Log::warning('FONNTE_TOKEN / FONNTE_URL kosong — pesan tidak terkirim. Target: ' . $target);
+        $phone = $this->normalizePhone($target);
+        if ($phone === '') {
+            Log::warning('Nomor WA tidak valid: ' . $target);
 
             return false;
         }
 
-        $phone = $this->normalizePhone($target);
+        if ($this->driver() === 'wablas') {
+            return $this->sendViaWablas($phone, $message);
+        }
 
-        if ($phone === '') {
-            Log::warning('Nomor WA tidak valid: ' . $target);
+        return $this->sendViaFonnte($phone, $message);
+    }
+
+    private function sendViaFonnte(string $phone, string $message): bool
+    {
+        $endpoint = trim((string) config('services.fonnte.url', 'https://api.fonnte.com/send'));
+        $token = trim((string) config('services.fonnte.token'));
+
+        if ($endpoint === '' || $token === '') {
+            Log::warning('FONNTE_TOKEN / FONNTE_URL kosong — pesan tidak terkirim. Target: ' . $phone);
 
             return false;
         }
@@ -99,42 +146,105 @@ class WaNotificationService
                     'countryCode' => '62',
                 ]);
 
-            $status = $response->json('status');
-            $sent = $response->successful()
-                && ($status === true || $status === 'true' || $status === 1 || $status === '1');
-
-            if ($sent) {
-                Log::info('WA Fonnte terkirim ke ' . $phone, [
-                    'id' => $response->json('id'),
-                ]);
-
-                return true;
-            }
-
-            $body = $response->body();
-            $reason = strtolower((string) $response->json('reason', ''));
-
-            if ($response->status() === 402
-                || $response->status() === 429
-                || str_contains($reason, 'quota')
-                || str_contains($reason, 'limit')
-                || str_contains($reason, 'disconnected')
-                || str_contains(strtolower($body), 'quota')) {
-                Log::critical('WA Fonnte: kuota habis / device terputus', [
-                    'http' => $response->status(),
-                    'reason' => $response->json('reason'),
-                    'body' => $body,
-                ]);
-            }
-
-            Log::error('WA Fonnte gagal ke ' . $phone . ' [HTTP ' . $response->status() . ']: ' . $body);
-
-            return false;
+            return $this->handleGatewayResponse('Fonnte', $phone, $response);
         } catch (\Throwable $e) {
             Log::error('WA Fonnte exception ke ' . $phone . ': ' . $e->getMessage());
 
             return false;
         }
+    }
+
+    private function sendViaWablas(string $phone, string $message): bool
+    {
+        $endpoint = $this->resolveWablasEndpoint(
+            trim((string) config('services.wablas.url', 'https://sby.wablas.com/api/v2/send-message'))
+        );
+        $token = trim((string) config('services.wablas.token'));
+        $secretKey = trim((string) config('services.wablas.secret_key'));
+
+        if ($endpoint === '' || $token === '') {
+            Log::warning('WABLAS_TOKEN / WABLAS_URL kosong — pesan tidak terkirim. Target: ' . $phone);
+
+            return false;
+        }
+
+        $authorization = $secretKey !== '' ? "{$token}.{$secretKey}" : $token;
+        $isV2 = str_contains(strtolower($endpoint), '/api/v2/');
+
+        try {
+            $client = Http::timeout(15)->withHeaders([
+                'Authorization' => $authorization,
+            ]);
+
+            $response = $isV2
+                ? $client->asJson()->post($endpoint, [
+                    'data' => [[
+                        'phone' => $phone,
+                        'message' => $message,
+                    ]],
+                ])
+                : $client->asForm()->post($endpoint, [
+                    'phone' => $phone,
+                    'message' => $message,
+                ]);
+
+            return $this->handleGatewayResponse('Wablas', $phone, $response);
+        } catch (\Throwable $e) {
+            Log::error('WA Wablas exception ke ' . $phone . ': ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function resolveWablasEndpoint(string $configured): string
+    {
+        if ($configured === '') {
+            return 'https://sby.wablas.com/api/v2/send-message';
+        }
+
+        $parsedPath = parse_url($configured, PHP_URL_PATH);
+        if ($parsedPath === null || $parsedPath === '' || $parsedPath === '/') {
+            return rtrim($configured, '/') . '/api/v2/send-message';
+        }
+
+        return $configured;
+    }
+
+    private function handleGatewayResponse(string $provider, string $phone, Response $response): bool
+    {
+        $status = $response->json('status');
+        $sent = $response->successful()
+            && ($status === true || $status === 'true' || $status === 1 || $status === '1');
+
+        if ($sent) {
+            Log::info("WA {$provider} terkirim ke {$phone}", [
+                'id' => $response->json('id') ?? $response->json('data.messages.0.id'),
+            ]);
+
+            return true;
+        }
+
+        $body = $response->body();
+        $reason = strtolower((string) ($response->json('reason') ?? $response->json('message') ?? ''));
+
+        if ($response->status() === 402
+            || $response->status() === 429
+            || str_contains($reason, 'quota')
+            || str_contains($reason, 'limit')
+            || str_contains($reason, 'expired')
+            || str_contains($reason, 'disconnected')
+            || str_contains(strtolower($body), 'quota')
+            || str_contains(strtolower($body), 'expired')) {
+            Log::critical("WA {$provider}: kuota habis / masa aktif habis / device terputus", [
+                'http' => $response->status(),
+                'reason' => $response->json('reason') ?? $response->json('message'),
+                'body' => $body,
+            ]);
+        }
+
+        Log::error("WA {$provider} gagal ke {$phone} [HTTP {$response->status()}]: {$body}");
+
+        return false;
     }
 
     /**
@@ -161,6 +271,15 @@ class WaNotificationService
 
     private function enabled(): bool
     {
-        return (bool) config('services.fonnte.enabled', false);
+        if ($this->driver() === 'wablas') {
+            return (bool) config('services.whatsapp.enabled', false);
+        }
+
+        $fonnteOverride = config('services.fonnte.enabled');
+        if ($fonnteOverride !== null) {
+            return (bool) $fonnteOverride;
+        }
+
+        return (bool) config('services.whatsapp.enabled', false);
     }
 }

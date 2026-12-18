@@ -15,8 +15,7 @@ class DonasiPolicy
 
     public function view(User $user, Donasi $donasi): bool
     {
-        // Admin melihat semua; staff hanya donasi yang ia buat sendiri.
-        return $user->isAdmin() || $donasi->created_by === $user->id;
+        return $user->hasPermission(PermissionEnum::VIEW_DONASI);
     }
 
     public function create(User $user): bool
@@ -26,17 +25,17 @@ class DonasiPolicy
 
     public function verify(User $user): bool
     {
-        return $user->isAdmin() || $user->hasPermission(PermissionEnum::VERIFY_DONASI);
+        return $user->hasPermission(PermissionEnum::VERIFY_DONASI);
     }
 
     public function update(User $user, Donasi $donasi): bool
     {
-        return $user->isAdmin() || $donasi->created_by === $user->id;
+        return $user->hasPermission(PermissionEnum::UPDATE_DONASI);
     }
 
     public function delete(User $user, Donasi $donasi): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(PermissionEnum::DELETE_DONASI);
     }
 
     public function restore(User $user, Donasi $donasi): bool

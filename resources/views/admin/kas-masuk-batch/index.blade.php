@@ -26,7 +26,7 @@
                     </select>
                     <x-primary-button><svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>{{ __('Cari') }}</x-primary-button>
                 </form>
-                <span class="text-xs text-gray-500">Input massal dari portal Muzaki UPZ.</span>
+                <span class="text-xs text-gray-500">Batch input massal UPZ &amp; import penghimpunan Admin.</span>
             </div>
 
             @php
@@ -59,7 +59,13 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ $batches->firstItem() + $loop->index }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $batch->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="px-6 py-4 text-sm font-medium text-gray-900 max-w-[220px] truncate">{{ $batch->file_name }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $batch->muzakiUpz?->nama ?? '-' }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    @if ($batch->muzakiUpz)
+                                        {{ $batch->muzakiUpz->nama }}
+                                    @else
+                                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded bg-sky-100 text-sky-800">Import Admin</span>
+                                    @endif
+                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $batch->uploader?->name ?? '-' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-mono text-gray-600">
                                     {{ $batch->approved_count + $batch->rejected_count }}/{{ $batch->total_transactions }}

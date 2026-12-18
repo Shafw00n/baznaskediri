@@ -117,15 +117,10 @@
                     {{-- Tombol Aksi --}}
                     <div class="pt-4 flex flex-col sm:flex-row gap-3 print:hidden">
                         @if($isPending && $donasi->metode === \App\Enums\MetodePembayaranEnum::MIDTRANS)
-                            <a href="{{ route('public.bayar-zis.success', $donasi->id) }}"
+                            <a href="{{ $donasi->successUrl() }}"
                                 class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all text-center">
                                 <i class="ti ti-refresh text-base"></i> Cek Status Pembayaran
                             </a>
-                        @else
-                            <button type="button" onclick="window.print()"
-                                class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-800 dark:text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all">
-                                <i class="ti ti-printer text-base"></i> Cetak Bukti
-                            </button>
                         @endif
                         <a href="{{ route('public.bayar-zis') }}"
                             class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all text-center">

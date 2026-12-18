@@ -127,10 +127,10 @@ class MuzakiImportService
 
             $exists = false;
             if ($errors === []) {
-                if ($npwz !== '' && Muzaki::withTrashed()->where('npwz', $npwz)->exists()) {
+                if ($npwz !== '' && Muzaki::withTrashed()->whereNpwz($npwz)->exists()) {
                     $exists = true;
                 }
-                if ($noReg !== '' && Muzaki::withTrashed()->where('no_registrasi', $noReg)->exists()) {
+                if ($noReg !== '' && Muzaki::withTrashed()->whereNoRegistrasi($noReg)->exists()) {
                     $exists = true;
                 }
             }
