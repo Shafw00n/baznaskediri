@@ -25,3 +25,18 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# File non-code (sampel Excel, CSV, PDF, dokumen proyek, dan gambar referensi)
+/*.xlsx
+/*.xls
+/*.csv
+/*.pdf
+/*.docx
+/*.doc
+/*.jpeg
+/*.jpg
+/*.png
+/Dokumen_Proyek_Alfatindo/
+/PERENCANAAN_SISTEM_DAN_TIMELINE.md
+/PROJECT_CONTEXT.md
+
