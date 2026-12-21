@@ -1,0 +1,27 @@
+<x-app-layout>
+    <x-slot name="title">
+        {{ __('Impor Penomoran Aset Excel') }}
+    </x-slot>
+
+    <div class="max-w-2xl mx-auto rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 dark:text-neutral-100">Impor Workbook Penomoran Aset (.xlsx)</h2>
+        <p class="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+            Mendukung langsung file <strong>PENOMORAN ASET BAZNAS KOTA KEDIRI.xlsx</strong> (otomatis membaca sheet <em>ARSIP ASET</em> dan melewati nomor aset duplikat).
+        </p>
+
+        <form method="POST" action="{{ route('admin.administrasi.aset.import.commit') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
+            @csrf
+            <div>
+                <label for="file" class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1.5">Pilih File Excel (.xlsx, maks. 10 MB)</label>
+                <input type="file" id="file" name="file" accept=".xlsx" required
+                    class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                @error('file') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-neutral-800">
+                <a href="{{ route('admin.administrasi.aset.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Kembali</a>
+                <button type="submit" class="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-800">Mulai Impor Aset</button>
+            </div>
+        </form>
+    </div>
+</x-app-layout>

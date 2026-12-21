@@ -37,44 +37,87 @@ class SimpleXlsxReader
                 throw new InvalidArgumentException('Worksheet pertama pada file .xlsx tidak ditemukan.');
             }
 
-            $dom = self::loadXml($sheetXml);
-            if ($dom === null) {
-                throw new InvalidArgumentException('XML worksheet pada file .xlsx rusak atau tidak valid.');
-            }
-
-            $rows = [];
-            foreach ($dom->getElementsByTagName('row') as $rowEl) {
-                $rowNum = (int) $rowEl->getAttribute('r');
-                $cells = [];
-                $cursor = 0;
-
-                foreach ($rowEl->childNodes as $child) {
-                    if (! $child instanceof DOMElement || $child->localName !== 'c') {
-                        continue;
-                    }
-
-                    $ref = $child->getAttribute('r');
-                    $colIdx = $ref !== '' ? self::columnIndex($ref) : $cursor;
-                    $cursor = $colIdx + 1;
-
-                    $val = self::cellValue($child, $sharedStrings);
-                    if ($val !== '') {
-                        $cells[$colIdx] = $val;
-                    }
-                }
-
-                if ($cells !== []) {
-                    ksort($cells);
-                    $rows[$rowNum > 0 ? $rowNum : (count($rows) + 1)] = $cells;
-                }
-            }
-
-            ksort($rows);
-
-            return $rows;
+            return self::parseWorksheetXml($sheetXml, $sharedStrings);
         } finally {
             $zip->close();
         }
+    }
+
+    /**
+     * Baca seluruh worksheet yang ada pada file .xlsx, diindeks berdasarkan nama sheet.
+     *
+     * @return array<string, array<int, array<int, string>>>
+     */
+    public static function readAllSheetsRows(string $filePath): array
+    {
+        if (! is_file($filePath) || ! is_readable($filePath)) {
+            throw new InvalidArgumentException('File Excel tidak ditemukan atau tidak dapat dibaca.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($filePath) !== true) {
+            throw new InvalidArgumentException('File tidak valid. Pastikan berformat .xlsx asli.');
+        }
+
+        try {
+            $sharedStrings = self::readSharedStrings($zip);
+            $result = [];
+
+            foreach (self::resolveAllWorksheetPaths($zip) as $sheetName => $sheetPath) {
+                $sheetXml = $zip->getFromName($sheetPath);
+                if (! is_string($sheetXml)) {
+                    continue;
+                }
+                $result[$sheetName] = self::parseWorksheetXml($sheetXml, $sharedStrings);
+            }
+
+            return $result;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $sharedStrings
+     * @return array<int, array<int, string>>
+     */
+    private static function parseWorksheetXml(string $sheetXml, array $sharedStrings): array
+    {
+        $dom = self::loadXml($sheetXml);
+        if ($dom === null) {
+            throw new InvalidArgumentException('XML worksheet pada file .xlsx rusak atau tidak valid.');
+        }
+
+        $rows = [];
+        foreach ($dom->getElementsByTagName('row') as $rowEl) {
+            $rowNum = (int) $rowEl->getAttribute('r');
+            $cells = [];
+            $cursor = 0;
+
+            foreach ($rowEl->childNodes as $child) {
+                if (! $child instanceof DOMElement || $child->localName !== 'c') {
+                    continue;
+                }
+
+                $ref = $child->getAttribute('r');
+                $colIdx = $ref !== '' ? self::columnIndex($ref) : $cursor;
+                $cursor = $colIdx + 1;
+
+                $val = self::cellValue($child, $sharedStrings);
+                if ($val !== '') {
+                    $cells[$colIdx] = $val;
+                }
+            }
+
+            if ($cells !== []) {
+                ksort($cells);
+                $rows[$rowNum > 0 ? $rowNum : (count($rows) + 1)] = $cells;
+            }
+        }
+
+        ksort($rows);
+
+        return $rows;
     }
 
     public static function parseDate(?string $raw): ?string
@@ -146,9 +189,20 @@ class SimpleXlsxReader
 
     private static function resolveFirstWorksheetPath(ZipArchive $zip): string
     {
+        $paths = self::resolveAllWorksheetPaths($zip);
+
+        return $paths !== [] ? reset($paths) : 'xl/worksheets/sheet1.xml';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function resolveAllWorksheetPaths(ZipArchive $zip): array
+    {
         $wbXml = $zip->getFromName('xl/workbook.xml');
         $relsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
 
+        $paths = [];
         if (is_string($wbXml) && is_string($relsXml)) {
             $wbDom = self::loadXml($wbXml);
             $relsDom = self::loadXml($relsXml);
@@ -159,19 +213,21 @@ class SimpleXlsxReader
                     $relMap[$rel->getAttribute('Id')] = ltrim($rel->getAttribute('Target'), '/');
                 }
 
-                $firstSheet = $wbDom->getElementsByTagName('sheet')->item(0);
-                if ($firstSheet instanceof DOMElement) {
-                    $rId = $firstSheet->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+                foreach ($wbDom->getElementsByTagName('sheet') as $sheetEl) {
+                    if (! $sheetEl instanceof DOMElement) {
+                        continue;
+                    }
+                    $name = $sheetEl->getAttribute('name') ?: ('Sheet'.(count($paths) + 1));
+                    $rId = $sheetEl->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
                     if ($rId !== '' && isset($relMap[$rId])) {
                         $target = $relMap[$rId];
-
-                        return str_starts_with($target, 'xl/') ? $target : 'xl/'.$target;
+                        $paths[$name] = str_starts_with($target, 'xl/') ? $target : 'xl/'.$target;
                     }
                 }
             }
         }
 
-        return 'xl/worksheets/sheet1.xml';
+        return $paths !== [] ? $paths : ['Sheet1' => 'xl/worksheets/sheet1.xml'];
     }
 
     /**

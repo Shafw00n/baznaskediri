@@ -49,6 +49,16 @@ enum PermissionEnum: string
     case VIEW_REGISTRASI = 'view_registrasi';
     case VERIFY_REGISTRASI = 'verify_registrasi';
 
+    case VIEW_ARSIP_SURAT = 'view_arsip_surat';
+    case CREATE_ARSIP_SURAT = 'create_arsip_surat';
+    case UPDATE_ARSIP_SURAT = 'update_arsip_surat';
+    case DELETE_ARSIP_SURAT = 'delete_arsip_surat';
+
+    case VIEW_ASET = 'view_aset';
+    case CREATE_ASET = 'create_aset';
+    case UPDATE_ASET = 'update_aset';
+    case DELETE_ASET = 'delete_aset';
+
     public function label(): string
     {
         return match ($this) {
@@ -87,6 +97,14 @@ enum PermissionEnum: string
             self::VERIFY_PERMOHONANS => 'Verifikasi & Konversi Permohonan',
             self::VIEW_REGISTRASI => 'Melihat Verifikasi Registrasi Portal',
             self::VERIFY_REGISTRASI => 'Verifikasi Akun Registrasi Baru',
+            self::VIEW_ARSIP_SURAT => 'Melihat Arsip Surat & Permohonan',
+            self::CREATE_ARSIP_SURAT => 'Menambah Arsip Surat & Permohonan',
+            self::UPDATE_ARSIP_SURAT => 'Mengubah Arsip Surat & Permohonan',
+            self::DELETE_ARSIP_SURAT => 'Menghapus Arsip Surat & Permohonan',
+            self::VIEW_ASET => 'Melihat Inventaris & Penomoran Aset',
+            self::CREATE_ASET => 'Menambah Aset Baru',
+            self::UPDATE_ASET => 'Mengubah Data Aset',
+            self::DELETE_ASET => 'Menghapus Data Aset',
         };
     }
 
@@ -102,28 +120,36 @@ enum PermissionEnum: string
             self::VIEW_AMIL_OPERASIONAL,
             self::VIEW_HIBAH_OPERASIONAL,
             self::VIEW_PERMOHONANS,
-            self::VIEW_REGISTRASI => 'Lihat / Akses Menu',
+            self::VIEW_REGISTRASI,
+            self::VIEW_ARSIP_SURAT,
+            self::VIEW_ASET => 'Lihat / Akses Menu',
             self::CREATE_MUZAKI,
             self::CREATE_MUSTAHIK,
             self::CREATE_DONASI,
             self::CREATE_PENYALURAN,
             self::CREATE_PROGRAM,
             self::CREATE_AMIL_OPERASIONAL,
-            self::CREATE_HIBAH_OPERASIONAL => 'Tambah / Impor',
+            self::CREATE_HIBAH_OPERASIONAL,
+            self::CREATE_ARSIP_SURAT,
+            self::CREATE_ASET => 'Tambah / Impor',
             self::UPDATE_MUZAKI,
             self::UPDATE_MUSTAHIK,
             self::UPDATE_DONASI,
             self::UPDATE_PENYALURAN,
             self::UPDATE_PROGRAM,
             self::UPDATE_AMIL_OPERASIONAL,
-            self::UPDATE_HIBAH_OPERASIONAL => 'Ubah',
+            self::UPDATE_HIBAH_OPERASIONAL,
+            self::UPDATE_ARSIP_SURAT,
+            self::UPDATE_ASET => 'Ubah',
             self::DELETE_MUZAKI,
             self::DELETE_MUSTAHIK,
             self::DELETE_DONASI,
             self::DELETE_PENYALURAN,
             self::DELETE_PROGRAM,
             self::DELETE_AMIL_OPERASIONAL,
-            self::DELETE_HIBAH_OPERASIONAL => 'Hapus',
+            self::DELETE_HIBAH_OPERASIONAL,
+            self::DELETE_ARSIP_SURAT,
+            self::DELETE_ASET => 'Hapus',
             self::VERIFY_DONASI => 'Verifikasi / Batch / Kirim WA',
             self::EXPORT_DATA => 'Ekspor File',
             self::VERIFY_PERMOHONANS => 'Verifikasi & Konversi Mustahik',
@@ -252,6 +278,22 @@ enum PermissionEnum: string
                 'view_permission' => self::VIEW_REGISTRASI->value,
                 'cases' => [self::VIEW_REGISTRASI, self::VERIFY_REGISTRASI],
             ],
+            [
+                'key' => 'arsip_surat',
+                'title' => 'Arsip Surat & Permohonan',
+                'bidang_tag' => 'Bidang IV · Administrasi Surat & Umum',
+                'description' => 'Agenda surat masuk, surat keluar, serta arsip permohonan manual & online.',
+                'view_permission' => self::VIEW_ARSIP_SURAT->value,
+                'cases' => [self::VIEW_ARSIP_SURAT, self::CREATE_ARSIP_SURAT, self::UPDATE_ARSIP_SURAT, self::DELETE_ARSIP_SURAT],
+            ],
+            [
+                'key' => 'aset',
+                'title' => 'Penomoran & Inventaris Aset',
+                'bidang_tag' => 'Bidang IV · Administrasi Surat & Umum',
+                'description' => 'Penomoran aset otomatis BAZNAS Kota Kediri, barcode/QR label & inventaris.',
+                'view_permission' => self::VIEW_ASET->value,
+                'cases' => [self::VIEW_ASET, self::CREATE_ASET, self::UPDATE_ASET, self::DELETE_ASET],
+            ],
         ];
 
         $protected = self::superadminManagedMap();
@@ -315,6 +357,14 @@ enum PermissionEnum: string
 
             self::VERIFY_PERMOHONANS->value => self::VIEW_PERMOHONANS->value,
             self::VERIFY_REGISTRASI->value => self::VIEW_REGISTRASI->value,
+
+            self::CREATE_ARSIP_SURAT->value => self::VIEW_ARSIP_SURAT->value,
+            self::UPDATE_ARSIP_SURAT->value => self::VIEW_ARSIP_SURAT->value,
+            self::DELETE_ARSIP_SURAT->value => self::VIEW_ARSIP_SURAT->value,
+
+            self::CREATE_ASET->value => self::VIEW_ASET->value,
+            self::UPDATE_ASET->value => self::VIEW_ASET->value,
+            self::DELETE_ASET->value => self::VIEW_ASET->value,
         ];
 
         $result = $permissions;

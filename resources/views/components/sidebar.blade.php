@@ -14,6 +14,8 @@
     $canViewPenyaluran = $u->hasPermission(\App\Enums\PermissionEnum::VIEW_PENYALURAN);
     $canViewAmilOps = $u->hasPermission(\App\Enums\PermissionEnum::VIEW_AMIL_OPERASIONAL);
     $canViewHibahOps = $u->hasPermission(\App\Enums\PermissionEnum::VIEW_HIBAH_OPERASIONAL);
+    $canViewArsipSurat = $u->hasPermission(\App\Enums\PermissionEnum::VIEW_ARSIP_SURAT);
+    $canViewAset = $u->hasPermission(\App\Enums\PermissionEnum::VIEW_ASET);
 
     $sidebarBadges = request()->attributes->get('_simbaznas_sidebar_badges');
     if (! is_array($sidebarBadges)) {
@@ -273,6 +275,87 @@
                             <script>
                                 (function () {
                                     if (localStorage.getItem('simbaznas_sidebar_ops_open') === '0') {
+                                        var m = document.currentScript && document.currentScript.previousElementSibling;
+                                        if (m) m.style.display = 'none';
+                                    }
+                                })();
+                            </script>
+                        @endif
+                    </div>
+                @endif
+
+                @if ($group['label'] === 'Transaksi ZIS' && ($canViewArsipSurat || $canViewAset))
+                    @php
+                        $admActive = $isActive('admin.administrasi.arsip-surat') || $isActive('admin.administrasi.aset');
+                    @endphp
+                    <div class="pt-3"
+                         x-data="{
+                             openAdm: {{ $admActive ? 'true' : "localStorage.getItem('simbaznas_sidebar_adm_open') !== '0'" }},
+                             toggleAdm() {
+                                 this.openAdm = !this.openAdm;
+                                 localStorage.setItem('simbaznas_sidebar_adm_open', this.openAdm ? '1' : '0');
+                             }
+                         }">
+                        <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-neutral-500">
+                            Administrasi &amp; Aset
+                        </div>
+                        <button type="button"
+                            @click="toggleAdm()"
+                            class="group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-all
+                                   {{ $admActive ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100' }}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="h-5 w-5 shrink-0 {{ $admActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400 dark:text-neutral-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400' }}">
+                                    <svg class="h-full w-full" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0 overflow-hidden">
+                                    <div class="text-xs font-semibold leading-tight">Administrasi Surat dan Umum</div>
+                                    <div class="mt-0.5 truncate text-[9px] leading-none text-slate-400 dark:text-neutral-500">Arsip surat &amp; penomoran aset</div>
+                                </div>
+                            </div>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200" :class="openAdm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+
+                        <div x-show="openAdm" class="mt-1 ml-4 space-y-1 border-l border-slate-200 dark:border-neutral-700 pl-3">
+                            @if ($canViewArsipSurat)
+                                @php
+                                    $arsipActive = $isActive('admin.administrasi.arsip-surat');
+                                @endphp
+                                <a href="{{ route('admin.administrasi.arsip-surat.index') }}"
+                                    @if ($arsipActive) data-sidebar-active="1" @endif
+                                    class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-all
+                                           {{ $arsipActive ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100' }}">
+                                    <span class="h-1.5 w-1.5 rounded-full shrink-0 {{ $arsipActive ? 'bg-white' : 'bg-emerald-500' }}"></span>
+                                    <div class="min-w-0 overflow-hidden">
+                                        <div class="text-xs font-semibold leading-none">Arsip Surat &amp; Permohonan</div>
+                                        <div class="mt-1 truncate text-[9px] leading-none {{ $arsipActive ? 'text-emerald-100/80' : 'text-slate-400 dark:text-neutral-500' }}">Masuk, keluar &amp; proposal</div>
+                                    </div>
+                                </a>
+                            @endif
+
+                            @if ($canViewAset)
+                                @php
+                                    $asetActive = $isActive('admin.administrasi.aset');
+                                @endphp
+                                <a href="{{ route('admin.administrasi.aset.index') }}"
+                                    @if ($asetActive) data-sidebar-active="1" @endif
+                                    class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-all
+                                           {{ $asetActive ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100' }}">
+                                    <span class="h-1.5 w-1.5 rounded-full shrink-0 {{ $asetActive ? 'bg-white' : 'bg-emerald-500' }}"></span>
+                                    <div class="min-w-0 overflow-hidden">
+                                        <div class="text-xs font-semibold leading-none">Penomoran Aset</div>
+                                        <div class="mt-1 truncate text-[9px] leading-none {{ $asetActive ? 'text-emerald-100/80' : 'text-slate-400 dark:text-neutral-500' }}">Inventaris &amp; cetak label</div>
+                                    </div>
+                                </a>
+                            @endif
+                        </div>
+                        @if (! $admActive)
+                            <script>
+                                (function () {
+                                    if (localStorage.getItem('simbaznas_sidebar_adm_open') === '0') {
                                         var m = document.currentScript && document.currentScript.previousElementSibling;
                                         if (m) m.style.display = 'none';
                                     }

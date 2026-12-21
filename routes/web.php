@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\AmilController;
 use App\Http\Controllers\Admin\AmilOperasionalController;
+use App\Http\Controllers\Admin\ArsipSuratController;
+use App\Http\Controllers\Admin\AsetController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\HibahOperasionalController;
 use App\Http\Controllers\Admin\KasMasukBatchController;
@@ -183,6 +185,48 @@ Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::clas
             Route::get('/{hibahOperasional}/edit', [HibahOperasionalController::class, 'edit'])->name('edit');
             Route::put('/{hibahOperasional}', [HibahOperasionalController::class, 'update'])->name('update');
             Route::delete('/{hibahOperasional}', [HibahOperasionalController::class, 'destroy'])->name('destroy');
+        });
+
+        // ─── Administrasi Surat dan Umum (Arsip Surat & Penomoran Aset) ──────
+        Route::prefix('administrasi')->name('administrasi.')->group(function (): void {
+            Route::prefix('arsip-surat')->name('arsip-surat.')->group(function (): void {
+                Route::get('/', [ArsipSuratController::class, 'index'])->name('index');
+                Route::get('/import', [ArsipSuratController::class, 'importForm'])->name('import');
+                Route::post('/import/commit', [ArsipSuratController::class, 'importCommit'])->name('import.commit');
+                Route::get('/export', [ArsipSuratController::class, 'export'])->name('export');
+
+                Route::get('/masuk/create', [ArsipSuratController::class, 'createSuratMasuk'])->name('masuk.create');
+                Route::post('/masuk', [ArsipSuratController::class, 'storeSuratMasuk'])->name('masuk.store');
+                Route::get('/masuk/{suratMasuk}/edit', [ArsipSuratController::class, 'editSuratMasuk'])->name('masuk.edit');
+                Route::put('/masuk/{suratMasuk}', [ArsipSuratController::class, 'updateSuratMasuk'])->name('masuk.update');
+                Route::delete('/masuk/{suratMasuk}', [ArsipSuratController::class, 'destroySuratMasuk'])->name('masuk.destroy');
+
+                Route::get('/keluar/create', [ArsipSuratController::class, 'createSuratKeluar'])->name('keluar.create');
+                Route::post('/keluar', [ArsipSuratController::class, 'storeSuratKeluar'])->name('keluar.store');
+                Route::get('/keluar/{suratKeluar}/edit', [ArsipSuratController::class, 'editSuratKeluar'])->name('keluar.edit');
+                Route::put('/keluar/{suratKeluar}', [ArsipSuratController::class, 'updateSuratKeluar'])->name('keluar.update');
+                Route::delete('/keluar/{suratKeluar}', [ArsipSuratController::class, 'destroySuratKeluar'])->name('keluar.destroy');
+
+                Route::get('/permohonan/create', [ArsipSuratController::class, 'createPermohonan'])->name('permohonan.create');
+                Route::post('/permohonan', [ArsipSuratController::class, 'storePermohonan'])->name('permohonan.store');
+                Route::post('/permohonan/pull-online', [ArsipSuratController::class, 'pullOnlinePermohonan'])->name('permohonan.pull-online');
+                Route::get('/permohonan/{suratPermohonan}/edit', [ArsipSuratController::class, 'editPermohonan'])->name('permohonan.edit');
+                Route::put('/permohonan/{suratPermohonan}', [ArsipSuratController::class, 'updatePermohonan'])->name('permohonan.update');
+                Route::delete('/permohonan/{suratPermohonan}', [ArsipSuratController::class, 'destroyPermohonan'])->name('permohonan.destroy');
+            });
+
+            Route::prefix('aset')->name('aset.')->group(function (): void {
+                Route::get('/', [AsetController::class, 'index'])->name('index');
+                Route::get('/create', [AsetController::class, 'create'])->name('create');
+                Route::post('/', [AsetController::class, 'store'])->name('store');
+                Route::get('/labels', [AsetController::class, 'labels'])->name('labels');
+                Route::get('/import', [AsetController::class, 'importForm'])->name('import');
+                Route::post('/import/commit', [AsetController::class, 'importCommit'])->name('import.commit');
+                Route::get('/export', [AsetController::class, 'export'])->name('export');
+                Route::get('/{aset}/edit', [AsetController::class, 'edit'])->name('edit');
+                Route::put('/{aset}', [AsetController::class, 'update'])->name('update');
+                Route::delete('/{aset}', [AsetController::class, 'destroy'])->name('destroy');
+            });
         });
     });
 });

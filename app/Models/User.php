@@ -135,6 +135,8 @@ class User extends Authenticatable
             'Laporan' => [PermissionEnum::VIEW_LAPORAN->value, PermissionEnum::EXPORT_DATA->value],
             'Amil Ops' => [PermissionEnum::VIEW_AMIL_OPERASIONAL->value, PermissionEnum::CREATE_AMIL_OPERASIONAL->value, PermissionEnum::UPDATE_AMIL_OPERASIONAL->value, PermissionEnum::DELETE_AMIL_OPERASIONAL->value],
             'Hibah Ops' => [PermissionEnum::VIEW_HIBAH_OPERASIONAL->value, PermissionEnum::CREATE_HIBAH_OPERASIONAL->value, PermissionEnum::UPDATE_HIBAH_OPERASIONAL->value, PermissionEnum::DELETE_HIBAH_OPERASIONAL->value],
+            'Arsip Surat' => [PermissionEnum::VIEW_ARSIP_SURAT->value, PermissionEnum::CREATE_ARSIP_SURAT->value, PermissionEnum::UPDATE_ARSIP_SURAT->value, PermissionEnum::DELETE_ARSIP_SURAT->value],
+            'Aset' => [PermissionEnum::VIEW_ASET->value, PermissionEnum::CREATE_ASET->value, PermissionEnum::UPDATE_ASET->value, PermissionEnum::DELETE_ASET->value],
             'Registrasi' => [PermissionEnum::VIEW_REGISTRASI->value, PermissionEnum::VERIFY_REGISTRASI->value],
         ];
 
