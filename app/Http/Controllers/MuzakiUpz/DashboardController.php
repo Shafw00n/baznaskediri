@@ -6,9 +6,11 @@ use App\Enums\DonationStatusEnum;
 use App\Enums\JenisDanaEnum;
 use App\Enums\JenisMuzakiEnum;
 use App\Enums\MetodePembayaranEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Donasi;
+use App\Models\DonasiBatch;
 use App\Models\LandingPageSetting;
 use App\Models\Muzaki;
 use App\Models\User;
@@ -105,6 +107,22 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        $recentBatches = $muzaki?->isLembaga()
+            ? DonasiBatch::query()
+                ->where(function ($q) use ($user, $muzaki) {
+                    $q->where('uploaded_by', $user->id)
+                        ->orWhere('muzaki_upz_id', $muzaki->id);
+                })
+                ->withCount([
+                    'donasis as pending_count' => fn ($q) => $q->where('status', DonationStatusEnum::PENDING->value),
+                    'donasis as approved_count' => fn ($q) => $q->where('status', DonationStatusEnum::APPROVED->value),
+                    'donasis as rejected_count' => fn ($q) => $q->where('status', DonationStatusEnum::REJECTED->value),
+                ])
+                ->latest()
+                ->take(3)
+                ->get()
+            : collect();
+
         return view('muzaki-upz.dashboard', compact(
             'user',
             'muzaki',
@@ -112,7 +130,8 @@ class DashboardController extends Controller
             'totalTransaksi',
             'donasiBulanIni',
             'pendingCount',
-            'recentDonasis'
+            'recentDonasis',
+            'recentBatches'
         ));
     }
 
@@ -127,7 +146,14 @@ class DashboardController extends Controller
         $this->syncPendingMidtransPayments($muzaki);
 
         $query = Donasi::query()
-            ->when($muzaki, fn ($q) => $q->where('muzaki_id', $muzaki->id))
+            ->with(['muzaki:id,nama,npwz', 'batch:id,file_name,status', 'verifier:id,name'])
+            ->when($muzaki, function ($q) use ($muzaki, $user) {
+                if ($muzaki->isLembaga()) {
+                    $q->where(fn ($sub) => $sub->where('muzaki_id', $muzaki->id)->orWhere('created_by', $user->id));
+                } else {
+                    $q->where('muzaki_id', $muzaki->id);
+                }
+            })
             ->when(! $muzaki, fn ($q) => $q->whereRaw('1 = 0'));
 
         if ($request->filled('status')) {
@@ -189,7 +215,7 @@ class DashboardController extends Controller
     /**
      * Halaman Bayar ZIS khusus Muzaki UPZ
      */
-    public function bayar(): View
+    public function bayar(Request $request): View
     {
         $user = Auth::user();
         $muzaki = $this->getMuzaki();
@@ -234,7 +260,14 @@ class DashboardController extends Controller
             ],
         ];
 
-        return view('muzaki-upz.bayar', compact('user', 'muzaki', 'settings', 'jenisOptions'));
+        $selectedJenis = array_key_exists((string) $request->query('jenis', ''), $jenisOptions)
+            ? (string) $request->query('jenis')
+            : 'zakat_maal';
+        $prefillNominal = is_numeric($request->query('nominal')) && (int) $request->query('nominal') >= 5000
+            ? (int) $request->query('nominal')
+            : 100000;
+
+        return view('muzaki-upz.bayar', compact('user', 'muzaki', 'settings', 'jenisOptions', 'selectedJenis', 'prefillNominal'));
     }
 
     /**
@@ -333,11 +366,8 @@ class DashboardController extends Controller
                 ->with($flashType, $snapResult['message'] ?? 'Transaksi Midtrans sudah dibuat tetapi belum selesai. Cek Riwayat Kas Masuk.');
         }
 
-        User::query()
-            ->whereIn('role', [RoleEnum::ADMIN->value, RoleEnum::SUPERADMIN->value])
-            ->where('is_active', true)
-            ->get()
-            ->each(fn (User $admin) => $admin->notify(new DonasiPendingNotification($donasi, Auth::user())));
+        User::notificationRecipientsForPermission(PermissionEnum::VERIFY_DONASI)
+            ->each(fn (User $verifier) => $verifier->notify(new DonasiPendingNotification($donasi, Auth::user())));
 
         return redirect()->route('muzaki-upz.bayar')
             ->with('success', 'Setoran dicatat dan menunggu verifikasi admin. Anda bisa langsung mencatat setoran berikutnya.');

@@ -3,11 +3,19 @@
         {{ __('Impor Arsip Surat Excel') }}
     </x-slot>
 
-    <div class="max-w-2xl mx-auto rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-sm">
-        <h2 class="text-base font-bold text-slate-800 dark:text-neutral-100">Impor Workbook Arsip Surat (.xlsx)</h2>
-        <p class="mt-1 text-xs text-slate-500 dark:text-neutral-400">
-            Mendukung langsung file <strong>ARSIP SURAT MASUK, SURAT KELUAR DAN SURAT PERMOHONAN.xlsx</strong> (otomatis membaca sheet <em>SURAT MASUK</em>, <em>SURAT KELUAR</em>, dan <em>PERMOHONAN MASUK</em> tanpa menduplikasi data yang sudah ada).
-        </p>
+    <div class="max-w-3xl mx-auto rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-100 dark:border-neutral-800 pb-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-800 dark:text-neutral-100">Impor Workbook Arsip Surat (.xlsx)</h2>
+                <p class="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+                    Mendukung <strong>Template sistem</strong>, <strong>file hasil Ekspor Excel</strong>, maupun file asli <strong>ARSIP SURAT MASUK, SURAT KELUAR DAN SURAT PERMOHONAN.xlsx</strong> (otomatis membaca sheet <em>SURAT MASUK</em>, <em>SURAT KELUAR</em>, dan <em>PERMOHONAN MASUK</em> tanpa duplikasi).
+                </p>
+            </div>
+            <a href="{{ route('admin.administrasi.arsip-surat.template') }}"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition shrink-0">
+                <i class="ti ti-download text-sm"></i> Unduh Template (.xlsx)
+            </a>
+        </div>
 
         <form method="POST" action="{{ route('admin.administrasi.arsip-surat.import.commit') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
             @csrf

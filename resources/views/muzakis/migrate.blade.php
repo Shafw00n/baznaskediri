@@ -16,11 +16,19 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-6 text-gray-900">
             @if (empty($valid) && empty($invalidRows))
-                <h2 class="text-lg font-semibold mb-4">Upload File CSV</h2>
-                <p class="text-sm text-gray-500 mb-4">
-                    Format kolom: <code class="bg-gray-100 px-1 rounded">nama, npwp, nik, jenis, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat_rumah, alamat_kerja, no_hp, email</code>.
-                    Baris pertama = header. NIK wajib untuk jenis <code>individu</code>.
-                </p>
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-lg font-semibold">Upload File CSV</h2>
+                        <p class="text-sm text-gray-500 mt-1">
+                            Format kolom: <code class="bg-gray-100 px-1 rounded">nama, npwp, nik, jenis, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat_rumah, alamat_kerja, no_hp, email</code>.
+                            Baris pertama = header. NIK wajib untuk jenis <code>individu</code>.
+                        </p>
+                    </div>
+                    <a href="{{ route('muzakis.migrate.template') }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition shrink-0">
+                        <i class="ti ti-download text-sm"></i> Unduh Template (.csv)
+                    </a>
+                </div>
                 <form method="POST" action="{{ route('muzakis.migrate.preview') }}" enctype="multipart/form-data"
                     x-data="{
                         dragging: false,

@@ -19,6 +19,7 @@ use App\Services\KasKeluarImportService;
 use App\Services\KasKeluarTemplateWriter;
 use App\Services\KasMasukImportService;
 use App\Services\MustahikImportService;
+use App\Support\SimpleXlsxWriter;
 use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -386,5 +387,74 @@ class SimbaExportAlignmentTest extends TestCase
         $tplInsp = $this->inspectXlsxBinary($tplBinary);
         $this->assertSame('Lembaga A & B', $tplInsp['rows'][2]['D']);
         $this->assertSame('Bantuan <Darurat>', $tplInsp['rows'][2]['F']);
+    }
+
+    public function test_muzaki_template_downloads_and_export_roundtrip_import(): void
+    {
+        $admin = $this->admin();
+
+        // Halaman impor Excel & migrasi CSV menampilkan tombol Unduh Template
+        $this->actingAs($admin)->get(route('muzakis.import'))
+            ->assertOk()
+            ->assertSee(route('muzakis.import.template'));
+        $this->actingAs($admin)->get(route('muzakis.migrate'))
+            ->assertOk()
+            ->assertSee(route('muzakis.migrate.template'));
+
+        // Unduh Template Excel Muzaki valid (2 sheet + kolom NPWZ Text)
+        $xlsxTpl = $this->actingAs($admin)->get(route('muzakis.import.template'))->assertOk();
+        $insp = $this->inspectXlsxBinary($xlsxTpl->getContent());
+        $this->assertSame('NPWZ', $insp['rows'][1]['D']);
+        $this->assertSame('Nama', $insp['rows'][1]['E']);
+        $this->assertStringContainsString('<col min="4" max="4" width="24" customWidth="1" style="3"/>', $insp['sheet1Xml']);
+
+        // Unduh Template CSV Migrasi Muzaki
+        $csvRes = $this->actingAs($admin)->get(route('muzakis.migrate.template'))->assertOk();
+        $csvBody = $csvRes->streamedContent();
+        $this->assertStringContainsString('nama,npwp,nik,jenis,tempat_lahir,tanggal_lahir,jenis_kelamin,alamat_rumah,alamat_kerja,no_hp,email', $csvBody);
+
+        // Siapkan 1 muzaki eksisting lalu bangun file gaya Export to Excel berisi 1 eksisting + 1 baru (Lembaga)
+        $existing = Muzaki::create([
+            'nama' => 'Hamba Allah Eksisting',
+            'npwz' => '357130010000101',
+            'jenis' => JenisMuzakiEnum::INDIVIDU,
+            'is_active' => true,
+        ]);
+
+        $exportedBinary = $this->actingAs($admin)->get(route('muzakis.export', ['tab' => 'perorangan']))->assertOk()->getContent();
+        $expInsp = $this->inspectXlsxBinary($exportedBinary);
+        $this->assertSame('Nama Muzaki', $expInsp['rows'][1]['D']);
+
+        // Bangun file round-trip gabungan baris hasil Export ('-', tanggal d/m/Y, header 'Nama Muzaki') + 1 baris lembaga baru
+        $roundTripXlsx = SimpleXlsxWriter::buildWorkbook([[
+            'name' => 'Daftar Muzaki',
+            'headers' => ['No', 'No. Registrasi', 'Tgl Registrasi', 'Nama Muzaki', 'Instansi', 'NPWZ', 'NIK', 'Jenis', 'No. HP', 'Email', 'Status'],
+            'widths' => [6, 22, 14, 32, 34, 20, 20, 12, 16, 32, 10],
+            'textColumns' => [1, 2, 5, 6, 8],
+            'numericColumns' => [0],
+            'rows' => [
+                [1, '-', '21/12/2026', $existing->nama, '-', $existing->npwz, '-', 'Individu', '-', '-', 'aktif'],
+                [2, 'R-NEW-01', '21/12/2026', 'UPZ Dinas Kominfo', 'Dinas Kominfo Kota Kediri', '357130020000909', '-', 'Lembaga', '081234567899', 'upz.kominfo@kedirikota.go.id', 'aktif'],
+            ],
+        ]]);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'muz_rt_').'.xlsx';
+        file_put_contents($tmpFile, $roundTripXlsx);
+        $upload = new UploadedFile($tmpFile, 'muzaki-export-roundtrip.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($admin)->post(route('muzakis.import.preview'), ['excel_file' => $upload])
+            ->assertOk()
+            ->assertSee('UPZ Dinas Kominfo');
+        @unlink($tmpFile);
+
+        // Commit baris baru (row 3 di Excel = header row 1 + row 2 eksisting + row 3 baru)
+        $this->actingAs($admin)->post(route('muzakis.import.commit'), ['selected' => [3]])
+            ->assertRedirect(route('muzakis.index'));
+
+        $baru = Muzaki::where('nama', 'UPZ Dinas Kominfo')->firstOrFail();
+        $this->assertSame(JenisMuzakiEnum::LEMBAGA, $baru->jenis);
+        $this->assertSame('357130020000909', $baru->npwz);
+        $this->assertSame('Dinas Kominfo Kota Kediri', $baru->lembaga_instansi);
+        $this->assertSame('2026-12-21', $baru->created_at?->format('Y-m-d'));
     }
 }

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\ArsipSuratExcelService;
 use App\Services\AsetExcelService;
 use App\Support\SimpleXlsxReader;
+use App\Support\SimpleXlsxWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -233,5 +234,169 @@ class AdministrasiSuratDanAsetTest extends TestCase
 
         $asetStats = app(AsetExcelService::class)->importWorkbook($asetFile, $superadmin->id);
         $this->assertSame(45, $asetStats['imported']);
+    }
+
+    public function test_arsip_surat_and_aset_templates_and_export_roundtrip_import(): void
+    {
+        $staff = $this->staffBidangEmpat();
+        $superadmin = $this->superadmin();
+
+        // 1. Halaman impor menampilkan tombol Unduh Template dan route template mengembalikan workbook valid
+        $this->actingAs($staff)->get(route('admin.administrasi.arsip-surat.import'))
+            ->assertOk()
+            ->assertSee(route('admin.administrasi.arsip-surat.template'));
+        $this->actingAs($staff)->get(route('admin.administrasi.aset.import'))
+            ->assertOk()
+            ->assertSee(route('admin.administrasi.aset.template'));
+
+        $arsipTplRes = $this->actingAs($staff)->get(route('admin.administrasi.arsip-surat.template'));
+        $arsipTplRes->assertOk();
+        $arsipTplPath = tempnam(sys_get_temp_dir(), 'tpl_arsip_');
+        file_put_contents($arsipTplPath, $arsipTplRes->getContent());
+        $arsipTplSheets = SimpleXlsxReader::readAllSheetsRows($arsipTplPath);
+        @unlink($arsipTplPath);
+
+        $this->assertArrayHasKey('SURAT MASUK', $arsipTplSheets);
+        $this->assertArrayHasKey('SURAT KELUAR', $arsipTplSheets);
+        $this->assertArrayHasKey('PERMOHONAN MASUK', $arsipTplSheets);
+        $this->assertArrayHasKey('PETUNJUK PENGISIAN', $arsipTplSheets);
+
+        $asetTplRes = $this->actingAs($staff)->get(route('admin.administrasi.aset.template'));
+        $asetTplRes->assertOk();
+        $asetTplPath = tempnam(sys_get_temp_dir(), 'tpl_aset_');
+        file_put_contents($asetTplPath, $asetTplRes->getContent());
+        $asetTplSheets = SimpleXlsxReader::readAllSheetsRows($asetTplPath);
+        @unlink($asetTplPath);
+
+        $this->assertArrayHasKey('ARSIP ASET', $asetTplSheets);
+        $this->assertArrayHasKey('ACUAN KODE & PETUNJUK', $asetTplSheets);
+
+        // 2. Round-trip Export -> Delete -> Re-Import Arsip Surat
+        SuratMasuk::create([
+            'no_agenda' => 7,
+            'status_proses' => 'SUDAH',
+            'tanggal_penerimaan' => '2026-12-18',
+            'no_surat' => '007/SM-RT/XII/2026',
+            'tanggal_surat' => '2026-12-17',
+            'asal_surat' => 'Dinas Sosial',
+            'perihal' => 'Verifikasi DTKS',
+            'keterangan_disposisi' => 'Bidang II',
+            'no_hp' => '081234500001',
+            'jam_pengajuan' => '09:15',
+            'yang_mengajukan' => 'Pak Anton',
+        ]);
+        SuratKeluar::create([
+            'no_agenda' => 11,
+            'status_proses' => 'SUDAH',
+            'no_surat' => '11/BAZNAS/KDR/XII/2026',
+            'tanggal_surat_keluar' => '2026-12-19',
+            'tujuan' => 'Camat Kota',
+            'perihal' => 'Undangan Rakor UPZ',
+        ]);
+        SuratPermohonan::create([
+            'no_proposal' => '046',
+            'status_selesai' => 'BELUM',
+            'kategori_proposal' => 'PERORANGAN',
+            'jenis_proposal' => 'Rumah Tidak Layak Huni (Rutilahu)',
+            'program_nama' => 'Kediri Peduli',
+            'tanggal_masuk' => '2026-12-19',
+            'nama_pemohon' => 'Pak Slamet',
+            'nama_diusulkan' => 'Bu Aminah',
+            'nik' => '3571015005750002',
+            'ttl' => 'Kediri, 10-05-1975',
+            'alamat' => 'Jl. Brawijaya No. 12',
+            'rt' => '02',
+            'rw' => '05',
+            'kelurahan' => 'KEL. BANJARAN',
+            'kecamatan' => 'KEC. KOTA',
+            'pekerjaan' => 'Buruh Harian',
+            'no_hp' => '085700011122',
+            'jam_pengajuan' => '10:30',
+            'nominal' => 17500000,
+            'keterangan' => 'In Progress',
+        ]);
+
+        $arsipExpBinary = $this->actingAs($superadmin)->get(route('admin.administrasi.arsip-surat.export'))->assertOk()->getContent();
+        SuratMasuk::query()->forceDelete();
+        SuratKeluar::query()->forceDelete();
+        SuratPermohonan::query()->forceDelete();
+
+        $arsipUploadPath = tempnam(sys_get_temp_dir(), 'rt_arsip_').'.xlsx';
+        file_put_contents($arsipUploadPath, $arsipExpBinary);
+        $uploadedArsip = new UploadedFile($arsipUploadPath, 'arsip-roundtrip.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($staff)->post(route('admin.administrasi.arsip-surat.import.commit'), ['file' => $uploadedArsip])
+            ->assertRedirect(route('admin.administrasi.arsip-surat.index'));
+
+        $this->assertDatabaseHas('surat_masuks', ['no_surat' => '007/SM-RT/XII/2026', 'no_agenda' => 7]);
+        $this->assertDatabaseHas('surat_keluars', ['no_surat' => '11/BAZNAS/KDR/XII/2026', 'no_agenda' => 11]);
+        $restoredPermohonan = SuratPermohonan::where('no_proposal', '046')->firstOrFail();
+        $this->assertSame('Bu Aminah', $restoredPermohonan->nama_diusulkan);
+        $this->assertSame('Kediri, 10-05-1975', $restoredPermohonan->ttl);
+        $this->assertSame('Buruh Harian', $restoredPermohonan->pekerjaan);
+        $this->assertSame(17500000.0, (float) $restoredPermohonan->nominal);
+
+        // Impor ulang tidak menduplikasi
+        $secondArsipStats = app(ArsipSuratExcelService::class)->importWorkbook($arsipUploadPath, $staff->id);
+        @unlink($arsipUploadPath);
+        $this->assertSame(0, $secondArsipStats['surat_masuk_imported']);
+        $this->assertSame(1, $secondArsipStats['surat_masuk_skipped']);
+        $this->assertSame(0, $secondArsipStats['surat_keluar_imported']);
+        $this->assertSame(1, $secondArsipStats['permohonan_skipped']);
+
+        // 3. Round-trip Export -> Delete -> Re-Import Penomoran Aset + baris custom sesuai template
+        Aset::create([
+            'no_urut' => '0009',
+            'no_aset' => '0009/LPK/01/04/03/AML/2026',
+            'nama_barang' => 'LAPTOP OPERASIONAL',
+            'merk_barang' => 'THINKPAD L14',
+            'nama_toko' => 'TOKO JAYA',
+            'kategori_aset_kode' => '01',
+            'kategori_aset' => 'Aset Tetap (AT)',
+            'kelompok_barang_kode' => '04',
+            'kelompok_barang' => 'Inventaris Kantor',
+            'jenis_barang_kode' => '03',
+            'jenis_barang' => 'Komputer',
+            'type_barang_kode' => 'LPK',
+            'golongan_barang' => 'Laptop Kantor',
+            'sumber_dana_kode' => 'AML',
+            'sumber_dana' => 'Dana Amil Operasional',
+            'harga' => 9500000,
+            'tanggal_pembelian' => '2026-12-15',
+            'tahun' => 2026,
+            'kondisi' => 'Baru',
+            'penanggung_jawab' => 'Sekretariat',
+        ]);
+
+        $asetExpBinary = $this->actingAs($superadmin)->get(route('admin.administrasi.aset.export'))->assertOk()->getContent();
+        Aset::query()->forceDelete();
+
+        $asetUploadPath = tempnam(sys_get_temp_dir(), 'rt_aset_').'.xlsx';
+        file_put_contents($asetUploadPath, $asetExpBinary);
+        $uploadedAset = new UploadedFile($asetUploadPath, 'aset-roundtrip.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($staff)->post(route('admin.administrasi.aset.import.commit'), ['file' => $uploadedAset])
+            ->assertRedirect(route('admin.administrasi.aset.index'));
+
+        $this->assertDatabaseHas('asets', ['no_aset' => '0009/LPK/01/04/03/AML/2026', 'nama_barang' => 'LAPTOP OPERASIONAL', 'type_barang_kode' => 'LPK']);
+        @unlink($asetUploadPath);
+
+        // Uji file custom format template dengan No. Aset berformat PRI
+        $customAsetXlsx = SimpleXlsxWriter::buildWorkbook([[
+            'name' => 'ARSIP ASET',
+            'headers' => ['No', 'No. Urut', 'Nama Barang', 'Merk Barang', 'Nama Toko Pembelian', 'Jenis Aset', 'Kelompok Barang', 'Jenis Barang', 'Golongan Barang', 'Sumber Dana', 'Harga', 'Tanggal Pembelian', 'Tahun', 'No. Aset', 'Status / Kondisi', 'Penanggung Jawab', 'Bukti Kwitansi', 'Surat PJ', 'Keterangan'],
+            'widths' => array_fill(0, 19, 20),
+            'textColumns' => [1, 11, 12, 13],
+            'numericColumns' => [0, 10],
+            'rows' => [
+                [1, '0010', 'PRINTER EPSON', 'L6490', '', '', '', '', '', '', 6200000, '20/12/2026', '2026', '0010/PRI/01/04/03/Z/2026', 'Baik', 'Staf', '', '', ''],
+            ],
+        ]]);
+        $customPath = tempnam(sys_get_temp_dir(), 'cust_aset_');
+        file_put_contents($customPath, $customAsetXlsx);
+        $customStats = app(AsetExcelService::class)->importWorkbook($customPath, $staff->id);
+        @unlink($customPath);
+        $this->assertSame(1, $customStats['imported']);
+        $this->assertDatabaseHas('asets', ['no_aset' => '0010/PRI/01/04/03/Z/2026', 'type_barang_kode' => 'PRI', 'sumber_dana_kode' => 'Z']);
     }
 }

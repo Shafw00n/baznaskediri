@@ -280,4 +280,44 @@ class RbacFourBidangTest extends TestCase
             'is_active' => 0,
         ]);
     }
+
+    public function test_mustahik_and_muzaki_index_hide_export_and_transaction_buttons_without_permissions(): void
+    {
+        $bidang2 = $this->amilBidang(BidangEnum::PENDISTRIBUSIAN);
+        $bidang3 = $this->amilBidang(BidangEnum::PERENCANAAN_KEUANGAN);
+
+        $mustahik = Mustahik::create([
+            'nama' => 'Mustahik Uji Tombol',
+            'nik' => '3571011203850091',
+            'kategori' => 'miskin',
+            'status' => 'aktif',
+        ]);
+        $muzaki = Muzaki::create([
+            'nama' => 'Muzaki Uji Tombol',
+            'jenis' => 'individu',
+            'is_active' => true,
+        ]);
+
+        // Bidang II punya CREATE_PENYALURAN tapi tidak punya EXPORT_DATA: tidak melihat tombol Export SIMBA / Excel Lengkap
+        $res2 = $this->actingAs($bidang2)->get(route('mustahiks.index'))->assertOk();
+        $res2->assertDontSee('Export SIMBA (.xlsx)')
+            ->assertDontSee('Excel Lengkap')
+            ->assertSee('Terima Dana')
+            ->assertSee('MPZIS')
+            ->assertDontSee('actionSelectMustahik');
+
+        // Bidang III punya VIEW_MUSTAHIKS, VIEW_MUZAKIS & EXPORT_DATA (read-only): melihat ekspor, tapi tidak melihat tombol buat transaksi
+        $res3Mustahik = $this->actingAs($bidang3)->get(route('mustahiks.index'))->assertOk();
+        $res3Mustahik->assertSee('Export SIMBA (.xlsx)')
+            ->assertSee('Excel Lengkap')
+            ->assertDontSee('Import Excel')
+            ->assertDontSee('+ Registrasi')
+            ->assertDontSee('Terima Dana')
+            ->assertDontSee('MPZIS');
+
+        $res3Muzaki = $this->actingAs($bidang3)->get(route('muzakis.index'))->assertOk();
+        $res3Muzaki->assertSee('Export to Excel')
+            ->assertDontSee('+ Registrasi')
+            ->assertDontSee('Catat ZIS');
+    }
 }

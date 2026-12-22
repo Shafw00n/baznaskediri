@@ -8,14 +8,17 @@ use App\Enums\RoleEnum;
 use App\Enums\StatusMustahikEnum;
 use App\Enums\StatusRegistrasiEnum;
 use App\Http\Controllers\Controller;
-use App\Models\Muzaki;
 use App\Models\Mustahik;
+use App\Models\Muzaki;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Support\PiiCrypto;
+use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class VerifikasiRegistrasiController extends Controller
 {
@@ -25,48 +28,112 @@ class VerifikasiRegistrasiController extends Controller
     {
         abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_REGISTRASI), 403);
 
-        $registrations = Registration::query()
-            ->with('verifier')
+        $baseQuery = Registration::query()
+            ->with(['verifier', 'muzaki', 'mustahik', 'user'])
             ->when($request->filled('status'), function ($query) use ($request) {
-                $status = StatusRegistrasiEnum::tryFrom($request->string('status'));
+                $status = StatusRegistrasiEnum::tryFrom((string) $request->string('status'));
 
                 if ($status) {
                     $query->where('status', $status->value);
                 }
             })
             ->when($request->filled('tipe'), function ($query) use ($request) {
-                $query->where('tipe', $request->string('tipe'));
-            })
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $keyword = (string) $request->string('q');
-                $idHash = PiiCrypto::hashId($keyword);
+                $tipe = (string) $request->string('tipe');
 
-                $query->where(function ($sub) use ($keyword, $idHash) {
-                    $sub->where('kode', 'like', '%' . $keyword . '%');
-                    if ($idHash !== null) {
-                        $sub->orWhere('nik_hash', $idHash);
-                    }
-                });
+                if ($tipe === 'muzaki') {
+                    $query->whereIn('tipe', ['muzaki', 'muzaki_upz']);
+                } elseif (in_array($tipe, ['muzaki_upz', 'mustahik'], true)) {
+                    $query->where('tipe', $tipe);
+                }
             })
-            ->latest()
-            ->paginate(20)
-            ->withQueryString();
+            ->when($request->filled('kategori'), function ($query) use ($request) {
+                $kategori = (string) $request->string('kategori');
+
+                if (in_array($kategori, ['perorangan', 'lembaga'], true)) {
+                    $query->where('kategori', $kategori);
+                }
+            })
+            ->latest();
+
+        $keyword = trim((string) $request->string('q'));
+
+        if ($keyword !== '') {
+            // Data pendaftar di kolom `data` dan `nik` terenkripsi, sehingga pencarian nama/instansi dilakukan setelah filter SQL.
+            $matched = $baseQuery->get()->filter(function (Registration $reg) use ($keyword) {
+                $data = is_array($reg->data) ? $reg->data : [];
+                $haystacks = [
+                    $reg->kode,
+                    $reg->nik,
+                    $data['nama_daftar'] ?? null,
+                    $data['nama'] ?? null,
+                    $data['lembaga_instansi'] ?? null,
+                    $data['nama_lembaga'] ?? null,
+                    $data['no_hp'] ?? null,
+                    $data['email'] ?? null,
+                    $data['kelurahan'] ?? null,
+                    $data['kecamatan'] ?? null,
+                ];
+
+                foreach ($haystacks as $value) {
+                    if ($value !== null && $value !== '' && mb_stripos((string) $value, $keyword) !== false) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })->values();
+
+            $perPage = 20;
+            $page = max(1, (int) $request->integer('page', 1));
+            $registrations = (new LengthAwarePaginator(
+                $matched->forPage($page, $perPage)->values(),
+                $matched->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            ));
+        } else {
+            $registrations = $baseQuery->paginate(20)->withQueryString();
+        }
 
         $statuses = collect(StatusRegistrasiEnum::cases())
             ->mapWithKeys(fn ($case) => [$case->value => $case->label()]);
 
-        $pendingCount = Registration::where('status', StatusRegistrasiEnum::PENDING_VERIFIKASI->value)->count();
+        $rawStatusCounts = Registration::query()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
 
-        return view('admin.registrasi.index', compact('registrations', 'statuses', 'pendingCount'));
+        $statusCounts = [
+            'all' => (int) $rawStatusCounts->sum(),
+            StatusRegistrasiEnum::PENDING_VERIFIKASI->value => (int) ($rawStatusCounts[StatusRegistrasiEnum::PENDING_VERIFIKASI->value] ?? 0),
+            StatusRegistrasiEnum::APPROVED->value => (int) ($rawStatusCounts[StatusRegistrasiEnum::APPROVED->value] ?? 0),
+            StatusRegistrasiEnum::REJECTED->value => (int) ($rawStatusCounts[StatusRegistrasiEnum::REJECTED->value] ?? 0),
+        ];
+
+        $pendingCount = $statusCounts[StatusRegistrasiEnum::PENDING_VERIFIKASI->value];
+
+        return view('admin.registrasi.index', compact('registrations', 'statuses', 'statusCounts', 'pendingCount'));
     }
 
     public function show(Request $request, Registration $registration)
     {
         abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_REGISTRASI), 403);
 
-        $registration->load(['verifier', 'muzaki', 'mustahik']);
+        $registration->load(['verifier', 'muzaki', 'mustahik', 'user']);
 
-        return view('admin.registrasi.show', compact('registration'));
+        $kategoriOptions = KategoriMustahikEnum::options();
+        $kecamatanList = WilayahKediri::getKecamatanList();
+        $wilayahData = WilayahKediri::DATA;
+        $waUrl = $this->buildWhatsAppUrl($registration);
+
+        return view('admin.registrasi.show', compact(
+            'registration',
+            'kategoriOptions',
+            'kecamatanList',
+            'wilayahData',
+            'waUrl'
+        ));
     }
 
     public function verify(Request $request, Registration $registration)
@@ -74,8 +141,13 @@ class VerifikasiRegistrasiController extends Controller
         abort_unless($request->user()?->hasPermission(PermissionEnum::VERIFY_REGISTRASI), 403);
 
         $validated = $request->validate([
-            'decision' => 'required|in:approved,rejected',
-            'alasan_tolak' => 'required_if:decision,rejected|nullable|string|max:1000',
+            'decision' => ['required', 'in:approved,rejected'],
+            'alasan_tolak' => ['required_if:decision,rejected', 'nullable', 'string', 'max:1000'],
+            'kategori' => ['nullable', Rule::enum(KategoriMustahikEnum::class)],
+            'desil' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'kecamatan' => ['nullable', 'string', 'max:100'],
+            'kelurahan' => ['nullable', 'string', 'max:100'],
+            'catatan_verifikasi' => ['nullable', 'string', 'max:500'],
         ]);
 
         $verified = DB::transaction(function () use ($validated, $registration) {
@@ -100,8 +172,12 @@ class VerifikasiRegistrasiController extends Controller
                 return true;
             }
 
-            $data = $current->data;
+            $data = is_array($current->data) ? $current->data : [];
             $lembaga = $current->kategori === 'lembaga';
+
+            if (! empty($validated['catatan_verifikasi'])) {
+                $data['catatan_verifikasi'] = $validated['catatan_verifikasi'];
+            }
 
             if ($current->tipe === 'muzaki_upz') {
                 $lembagaNama = ! empty($data['lembaga_instansi']) ? trim((string) $data['lembaga_instansi']) : null;
@@ -159,13 +235,32 @@ class VerifikasiRegistrasiController extends Controller
                     ? Mustahik::withTrashed()->whereNik($nik)->first()
                     : null;
 
+                $resolvedKategori = $validated['kategori']
+                    ?? ($lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value);
+                $resolvedDesil = isset($validated['desil']) ? (int) $validated['desil'] : null;
+
+                $kecamatanName = ! empty($validated['kecamatan'])
+                    ? trim((string) $validated['kecamatan'])
+                    : ($data['kecamatan'] ?? null);
+
+                $rawKelurahan = ! empty($validated['kelurahan'])
+                    ? trim((string) $validated['kelurahan'])
+                    : ($data['kelurahan'] ?? null);
+
+                if ($kecamatanName) {
+                    $data['kecamatan'] = $kecamatanName;
+                }
+                if ($rawKelurahan && ! ctype_digit((string) $rawKelurahan)) {
+                    $data['kelurahan'] = $rawKelurahan;
+                }
+
                 if ($mustahik) {
                     if ($mustahik->trashed()) {
                         $mustahik->restore();
                     }
 
-                    $kelurahanName = ! empty($data['kelurahan']) && ! ctype_digit((string) $data['kelurahan'])
-                        ? $data['kelurahan']
+                    $kelurahanName = $rawKelurahan && ! ctype_digit((string) $rawKelurahan)
+                        ? $rawKelurahan
                         : $mustahik->kelurahan;
 
                     $mustahik->update(array_filter([
@@ -173,7 +268,7 @@ class VerifikasiRegistrasiController extends Controller
                         'no_hp' => $data['no_hp'] ?? null,
                         'email' => $data['email'] ?? null,
                         'alamat' => $data['alamat'] ?? null,
-                        'kecamatan' => $data['kecamatan'] ?? null,
+                        'kecamatan' => $kecamatanName ?? $mustahik->kecamatan,
                         'kelurahan' => $kelurahanName,
                         'rt' => $data['rt'] ?? null,
                         'rw' => $data['rw'] ?? null,
@@ -185,12 +280,13 @@ class VerifikasiRegistrasiController extends Controller
                         'dokumen_persyaratan' => ! empty($data['dokumen']) && is_array($data['dokumen'])
                             ? array_merge($mustahik->dokumen_persyaratan ?? [], $data['dokumen'])
                             : null,
-                        'kategori' => $lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value,
+                        'kategori' => $resolvedKategori,
+                        'desil' => $resolvedDesil ?? $mustahik->desil,
                         'status' => StatusMustahikEnum::AKTIF->value,
                     ], fn ($v) => $v !== null));
                 } else {
-                    $kelurahanName = ! empty($data['kelurahan']) && ! ctype_digit((string) $data['kelurahan'])
-                        ? $data['kelurahan']
+                    $kelurahanName = $rawKelurahan && ! ctype_digit((string) $rawKelurahan)
+                        ? $rawKelurahan
                         : null;
 
                     $mustahik = Mustahik::create([
@@ -199,7 +295,7 @@ class VerifikasiRegistrasiController extends Controller
                         'no_hp' => $data['no_hp'] ?? null,
                         'email' => $data['email'] ?? null,
                         'alamat' => $data['alamat'] ?? null,
-                        'kecamatan' => $data['kecamatan'] ?? null,
+                        'kecamatan' => $kecamatanName,
                         'kelurahan' => $kelurahanName,
                         'rt' => $data['rt'] ?? null,
                         'rw' => $data['rw'] ?? null,
@@ -209,9 +305,11 @@ class VerifikasiRegistrasiController extends Controller
                         'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
                         'kontak' => $data['nama_pimpinan'] ?? null,
                         'dokumen_persyaratan' => ! empty($data['dokumen']) && is_array($data['dokumen']) ? $data['dokumen'] : null,
-                        'kategori' => $lembaga ? KategoriMustahikEnum::LAINNYA->value : KategoriMustahikEnum::MISKIN->value,
+                        'kategori' => $resolvedKategori,
+                        'desil' => $resolvedDesil,
                         'status' => StatusMustahikEnum::AKTIF->value,
-                        'keterangan' => 'Terdaftar via registrasi ' . $current->kode,
+                        'keterangan' => 'Terdaftar via registrasi ' . $current->kode
+                            . (! empty($validated['catatan_verifikasi']) ? ' (' . $validated['catatan_verifikasi'] . ')' : ''),
                     ]);
                 }
 
@@ -227,12 +325,16 @@ class VerifikasiRegistrasiController extends Controller
                 }
             }
 
+            $current->data = $data;
             $current->status = StatusRegistrasiEnum::APPROVED;
             $current->verified_by = auth()->id();
             $current->verified_at = now();
             $current->save();
 
-            $this->auditService->log('registrasi_approved', $current);
+            $this->auditService->log('registrasi_approved', $current, [
+                'kategori_mustahik' => $validated['kategori'] ?? null,
+                'desil' => $validated['desil'] ?? null,
+            ]);
 
             return true;
         });
@@ -245,5 +347,37 @@ class VerifikasiRegistrasiController extends Controller
             ->with('success', $validated['decision'] === 'approved'
                 ? 'Pendaftaran disetujui dan data masuk ke daftar muzaki/mustahik.'
                 : 'Pendaftaran ditolak.');
+    }
+
+    private function buildWhatsAppUrl(Registration $registration): ?string
+    {
+        $data = is_array($registration->data) ? $registration->data : [];
+        $digits = preg_replace('/\D+/', '', (string) ($data['no_hp'] ?? ''));
+
+        if ($digits === '' || strlen($digits) < 9) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62' . substr($digits, 1);
+        } elseif (! str_starts_with($digits, '62')) {
+            $digits = '62' . $digits;
+        }
+
+        $nama = $data['nama_daftar'] ?? ($data['nama'] ?? 'Bapak/Ibu');
+
+        if ($registration->status === StatusRegistrasiEnum::APPROVED) {
+            $nrmInfo = $registration->mustahik?->nrm
+                ? " Nomor Registrasi Mustahik (NRM) Anda: *{$registration->mustahik->nrm}*."
+                : '';
+            $message = "Assalamu'alaikum {$nama}, pendaftaran Anda di BAZNAS Kota Kediri dengan kode *{$registration->kode}* telah *DISETUJUI* dan aktif dalam sistem.{$nrmInfo} Terima kasih.";
+        } elseif ($registration->status === StatusRegistrasiEnum::REJECTED) {
+            $reason = $registration->alasan_tolak ?: '-';
+            $message = "Assalamu'alaikum {$nama}, mohon maaf pendaftaran Anda di BAZNAS Kota Kediri dengan kode *{$registration->kode}* belum dapat disetujui. Alasan: {$reason}. Silakan hubungi petugas kami untuk informasi lebih lanjut.";
+        } else {
+            $message = "Assalamu'alaikum {$nama}, kami dari BAZNAS Kota Kediri menindaklanjuti pendaftaran dengan kode *{$registration->kode}* yang sedang dalam tahap verifikasi.";
+        }
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
     }
 }

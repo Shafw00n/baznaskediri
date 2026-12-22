@@ -154,6 +154,21 @@ class User extends Authenticatable
     }
 
     /**
+     * Ambil seluruh pengguna amil aktif yang berwenang menerima notifikasi izin tertentu.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public static function notificationRecipientsForPermission(PermissionEnum $permission): \Illuminate\Support\Collection
+    {
+        return static::query()
+            ->whereIn('role', [RoleEnum::ADMIN->value, RoleEnum::SUPERADMIN->value, RoleEnum::STAFF->value])
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (self $user) => $user->hasPermission($permission))
+            ->values();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -102,25 +102,44 @@ class DashboardController extends Controller
 
         $baseQuery = $this->ownPermohonanQuery($mustahik, $nikHash);
 
-        $totalPengajuan = (clone $baseQuery)->count();
-        $menungguCount = (clone $baseQuery)
-            ->whereIn('status', [
-                StatusPermohonanEnum::PENDING_VERIFIKASI->value,
-                StatusPermohonanEnum::VERIFIED->value,
-            ])->count();
-        $disetujuiCount = (clone $baseQuery)
-            ->whereIn('status', [
-                StatusPermohonanEnum::APPROVED->value,
-                StatusPermohonanEnum::PROCESSED->value,
-            ])->count();
-        $ditolakCount = (clone $baseQuery)
-            ->where('status', StatusPermohonanEnum::REJECTED->value)
-            ->count();
-        $totalNominalDisetujui = (float) (clone $baseQuery)
-            ->whereIn('status', [
-                StatusPermohonanEnum::APPROVED->value,
-                StatusPermohonanEnum::PROCESSED->value,
-            ])->sum('nominal_disetujui');
+        $pendingVal = StatusPermohonanEnum::PENDING_VERIFIKASI->value;
+        $verifiedVal = StatusPermohonanEnum::VERIFIED->value;
+        $approvedVal = StatusPermohonanEnum::APPROVED->value;
+        $processedVal = StatusPermohonanEnum::PROCESSED->value;
+        $rejectedVal = StatusPermohonanEnum::REJECTED->value;
+
+        $statsRow = (clone $baseQuery)
+            ->selectRaw(
+                'COUNT(*) as total_pengajuan, '
+                .'COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as pending_count, '
+                .'COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as verified_count, '
+                .'COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as approved_count, '
+                .'COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as processed_count, '
+                .'COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as rejected_count, '
+                .'COALESCE(SUM(CASE WHEN status IN (?, ?) THEN COALESCE(nominal_disetujui, 0) ELSE 0 END), 0) as total_nominal_disetujui',
+                [$pendingVal, $verifiedVal, $approvedVal, $processedVal, $rejectedVal, $approvedVal, $processedVal]
+            )
+            ->first();
+
+        $totalPengajuan = (int) ($statsRow->total_pengajuan ?? 0);
+        $pendingCount = (int) ($statsRow->pending_count ?? 0);
+        $verifiedCount = (int) ($statsRow->verified_count ?? 0);
+        $approvedCount = (int) ($statsRow->approved_count ?? 0);
+        $processedCount = (int) ($statsRow->processed_count ?? 0);
+        $ditolakCount = (int) ($statsRow->rejected_count ?? 0);
+
+        $menungguCount = $pendingCount + $verifiedCount;
+        $disetujuiCount = $approvedCount + $processedCount;
+        $totalNominalDisetujui = (float) ($statsRow->total_nominal_disetujui ?? 0);
+
+        $statusCounts = [
+            '' => $totalPengajuan,
+            $pendingVal => $pendingCount,
+            $verifiedVal => $verifiedCount,
+            $approvedVal => $approvedCount,
+            $processedVal => $processedCount,
+            $rejectedVal => $ditolakCount,
+        ];
 
         $selectedStatus = (string) $request->query('status', '');
         $listQuery = (clone $baseQuery)->with(['program', 'files'])->latest('created_at')->latest('id');
@@ -142,11 +161,28 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        $totalBantuanDiterima = $mustahik
-            ? (float) Penyaluran::where('mustahik_id', $mustahik->id)
+        $penyaluranSummary = $mustahik
+            ? Penyaluran::where('mustahik_id', $mustahik->id)
                 ->where('status', DonationStatusEnum::APPROVED->value)
-                ->sum('jumlah')
-            : 0.0;
+                ->selectRaw('COUNT(*) as total_count, COALESCE(SUM(jumlah), 0) as total_jumlah')
+                ->first()
+            : null;
+
+        $penyaluranApprovedCount = (int) ($penyaluranSummary?->total_count ?? 0);
+        $totalBantuanDiterima = (float) ($penyaluranSummary?->total_jumlah ?? 0.0);
+
+        $savedDocs = $mustahik?->dokumen_persyaratan ?? ($registration?->data['dokumen'] ?? []);
+        $hasKtp = ! empty($savedDocs['ktp']) && Storage::disk('private')->exists($savedDocs['ktp']);
+        $hasKk = ! empty($savedDocs['kk']) && Storage::disk('private')->exists($savedDocs['kk']);
+        $hasAlamat = filled($mustahik?->alamat ?? ($registration?->data['alamat'] ?? null));
+        $hasNoHp = filled($mustahik?->no_hp ?? ($registration?->data['no_hp'] ?? null));
+        $profileCompleteness = [
+            'ktp' => $hasKtp,
+            'kk' => $hasKk,
+            'alamat' => $hasAlamat,
+            'no_hp' => $hasNoHp,
+            'ready' => $hasKtp && $hasKk && $hasAlamat && $hasNoHp,
+        ];
 
         return view('portal-mustahik.dashboard', compact(
             'user',
@@ -156,11 +192,16 @@ class DashboardController extends Controller
             'penyalurans',
             'selectedStatus',
             'totalPengajuan',
+            'pendingCount',
+            'verifiedCount',
             'menungguCount',
             'disetujuiCount',
             'ditolakCount',
+            'statusCounts',
             'totalNominalDisetujui',
-            'totalBantuanDiterima'
+            'totalBantuanDiterima',
+            'penyaluranApprovedCount',
+            'profileCompleteness'
         ));
     }
 

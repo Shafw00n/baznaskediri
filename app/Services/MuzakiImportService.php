@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\JenisMuzakiEnum;
 use App\Models\Muzaki;
-use Carbon\Carbon;
+use App\Support\SimpleXlsxReader;
+use App\Support\SimpleXlsxWriter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
-use Throwable;
 use ZipArchive;
 
 class MuzakiImportService
@@ -25,7 +26,41 @@ class MuzakiImportService
         'no registrasi' => 'no_reg',
         'npwz' => 'npwz',
         'nama' => 'nama',
+        'nama muzaki' => 'nama',
+        'jenis' => 'jenis',
+        'instansi' => 'instansi',
+        'nik' => 'nik',
+        'no hp' => 'no_hp',
+        'no. hp' => 'no_hp',
+        'email' => 'email',
     ];
+
+    public function templateXlsx(): string
+    {
+        return SimpleXlsxWriter::buildWorkbook([
+            [
+                'name' => 'Daftar Muzaki',
+                'headers' => ['No', 'Tgl Reg', 'No Reg.', 'NPWZ', 'Nama'],
+                'widths' => [8, 16, 22, 24, 36],
+                'textColumns' => [1, 2, 3],
+                'numericColumns' => [0],
+                'rows' => [],
+            ],
+            [
+                'name' => 'Petunjuk Pengisian',
+                'headers' => ['PETUNJUK PENGISIAN TEMPLATE IMPOR MUZAKI — BAZNAS KOTA KEDIRI'],
+                'widths' => [115],
+                'textColumns' => [0],
+                'rows' => [
+                    ['1. Isi data pada sheet Daftar Muzaki mulai baris ke-2. Kolom wajib diisi: Nama.'],
+                    ['2. Kolom Tgl Reg (format dd/mm/yyyy, mis. 21/12/2026), No Reg., dan NPWZ sudah diformat Text agar 15+ digit angka tidak berubah menjadi format eksponen (E+14).'],
+                    ['3. Jika kolom NPWZ dikosongkan, sistem otomatis menerbitkan NPWZ baru secara berurutan.'],
+                    ['4. Baris dengan NPWZ atau No Reg. yang sudah terdaftar di database otomatis dilewati saat impor.'],
+                    ['5. Halaman Impor Excel Muzaki juga mendukung langsung file hasil Export to Excel dari menu Daftar Muzaki (maksimal 5.000 baris per file).'],
+                ],
+            ],
+        ]);
+    }
 
     /**
      * @return array{rows: Collection<int, array<string, mixed>>, summary: array<string, int>}
@@ -83,9 +118,14 @@ class MuzakiImportService
 
         foreach ($dataRows as $rowNumber => $cells) {
             $nama = trim((string) ($cells[$columnOf['nama']] ?? ''));
-            $npwz = trim((string) ($cells[$columnOf['npwz']] ?? ''));
-            $noReg = trim((string) (isset($columnOf['no_reg']) ? ($cells[$columnOf['no_reg']] ?? '') : ''));
-            $tglRaw = trim((string) (isset($columnOf['tgl_reg']) ? ($cells[$columnOf['tgl_reg']] ?? '') : ''));
+            $npwz = $this->cleanCellValue($cells[$columnOf['npwz']] ?? '');
+            $noReg = $this->cleanCellValue(isset($columnOf['no_reg']) ? ($cells[$columnOf['no_reg']] ?? '') : '');
+            $tglRaw = $this->cleanCellValue(isset($columnOf['tgl_reg']) ? ($cells[$columnOf['tgl_reg']] ?? '') : '');
+            $jenisRaw = $this->cleanCellValue(isset($columnOf['jenis']) ? ($cells[$columnOf['jenis']] ?? '') : '');
+            $instansi = $this->cleanCellValue(isset($columnOf['instansi']) ? ($cells[$columnOf['instansi']] ?? '') : '');
+            $nik = preg_replace('/\D/', '', $this->cleanCellValue(isset($columnOf['nik']) ? ($cells[$columnOf['nik']] ?? '') : '')) ?: '';
+            $noHp = $this->cleanCellValue(isset($columnOf['no_hp']) ? ($cells[$columnOf['no_hp']] ?? '') : '');
+            $email = $this->cleanCellValue(isset($columnOf['email']) ? ($cells[$columnOf['email']] ?? '') : '');
 
             if ($nama === '' && $npwz === '') {
                 continue;
@@ -151,12 +191,21 @@ class MuzakiImportService
                 default => $summary['will_import']++,
             };
 
+            $jenis = str_contains(mb_strtolower($jenisRaw), 'lembaga')
+                ? JenisMuzakiEnum::LEMBAGA->value
+                : JenisMuzakiEnum::INDIVIDU->value;
+
             $rows->push([
                 'row_number' => $rowNumber,
                 'nama' => $nama,
                 'npwz' => $npwz !== '' ? $npwz : null,
                 'no_reg' => $noReg !== '' ? $noReg : null,
                 'tgl_reg' => $this->parseDate($tglRaw),
+                'jenis' => $jenis,
+                'instansi' => $instansi !== '' ? $instansi : null,
+                'nik' => strlen($nik) === 16 ? $nik : null,
+                'no_hp' => $noHp !== '' ? $noHp : null,
+                'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null,
                 'flags' => $flags,
                 'errors' => $errors,
                 'status' => $status,
@@ -185,27 +234,16 @@ class MuzakiImportService
         return $map;
     }
 
+    private function cleanCellValue(mixed $raw): string
+    {
+        $val = trim((string) $raw);
+
+        return $val === '-' ? '' : $val;
+    }
+
     private function parseDate(string $value): ?string
     {
-        if ($value === '') {
-            return null;
-        }
-
-        if (is_numeric($value)) {
-            $serial = (int) $value;
-
-            if ($serial >= 20000 && $serial <= 80000) {
-                return Carbon::create(1899, 12, 30)->addDays($serial)->format('Y-m-d');
-            }
-
-            return null;
-        }
-
-        try {
-            return Carbon::parse($value)->format('Y-m-d');
-        } catch (Throwable) {
-            return null;
-        }
+        return SimpleXlsxReader::parseDate($value);
     }
 
     /**

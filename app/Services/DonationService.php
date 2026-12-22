@@ -66,13 +66,21 @@ class DonationService
             return;
         }
 
-        $this->waNotificationService->sendDonationThanks(
+        $sent = $this->waNotificationService->sendDonationThanks(
             $muzaki->no_hp,
             $muzaki->nama,
             (float) $donasi->jumlah,
             $donasi->jenis_dana?->label() ?? (string) $donasi->jenis_dana,
             $donasi->tanggal
         );
+
+        if ($sent) {
+            $donasi->forceFill([
+                'wa_status' => 'terkirim',
+                'wa_sent_at' => now(),
+                'wa_error' => null,
+            ])->saveQuietly();
+        }
     }
 
     /**

@@ -72,6 +72,11 @@ class Donasi extends Model
         return $this->belongsTo(DonasiBatch::class, 'batch_id');
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

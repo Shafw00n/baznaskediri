@@ -310,4 +310,50 @@ class SimpleXlsxReader
 
         return trim($value);
     }
+
+    /**
+     * Deteksi baris header pada sheet berdasarkan peta alias label kolom yang dinormalisasi.
+     *
+     * @param  array<int, array<int, string>>  $rows
+     * @param  array<string, string>  $aliases
+     * @param  list<string>  $requiredKeys
+     * @param  (callable(array<string, int>): bool)|null  $validator
+     * @return array{headerRow: int, map: array<string, int>}|null
+     */
+    public static function detectHeaderRow(
+        array $rows,
+        array $aliases,
+        array $requiredKeys,
+        ?callable $validator = null,
+        int $maxScanRow = 10
+    ): ?array {
+        foreach ($rows as $rowNum => $cells) {
+            if ($rowNum > $maxScanRow) {
+                break;
+            }
+
+            $map = [];
+            foreach ($cells as $colIdx => $label) {
+                $norm = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $label)));
+                if ($norm !== '' && isset($aliases[$norm]) && ! isset($map[$aliases[$norm]])) {
+                    $map[$aliases[$norm]] = $colIdx;
+                }
+            }
+
+            $hasAll = true;
+            foreach ($requiredKeys as $req) {
+                if (! isset($map[$req])) {
+                    $hasAll = false;
+
+                    break;
+                }
+            }
+
+            if ($hasAll && ($validator === null || $validator($map))) {
+                return ['headerRow' => $rowNum, 'map' => $map];
+            }
+        }
+
+        return null;
+    }
 }

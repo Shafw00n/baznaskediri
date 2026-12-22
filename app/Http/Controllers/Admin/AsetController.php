@@ -197,6 +197,16 @@ class AsetController extends Controller
             ->with('success', "Impor selesai: {$stats['imported']} aset ditambahkan, {$stats['skipped']} duplikat dilewati.");
     }
 
+    public function template(AsetExcelService $excelService): Response
+    {
+        $this->authorize('create', Aset::class);
+
+        return response($excelService->templateWorkbook(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Template_Penomoran_Aset_BAZNAS.xlsx"',
+        ]);
+    }
+
     public function export(Request $request, AsetExcelService $excelService): Response
     {
         $this->authorize('viewAny', Aset::class);

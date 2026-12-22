@@ -96,7 +96,6 @@
 
                     <form method="POST" action="{{ route('muzaki-upz.massal.preview') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
-                <input type="hidden" name="selected_json" :value="JSON.stringify(Object.keys(selection).filter(k => selection[k]))">
                         <input type="file" name="file" accept=".xlsx" required
                                class="w-full text-xs text-slate-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 dark:file:bg-emerald-950/60 dark:file:text-emerald-300">
 
@@ -268,6 +267,16 @@
                     </div>
                 </div>
 
+                {{-- Catatan Batch untuk Admin --}}
+                <div class="mt-4 bg-white dark:bg-neutral-800 rounded-2xl border border-slate-200 dark:border-neutral-700 p-4">
+                    <label for="catatan-batch" class="block text-xs font-bold text-slate-700 dark:text-neutral-200 mb-1">
+                        Catatan Pengiriman untuk Admin BAZNAS (Opsional)
+                    </label>
+                    <input id="catatan-batch" type="text" name="catatan" value="{{ old('catatan') }}" maxlength="500"
+                           placeholder="Contoh: Setoran zakat profesi pegawai muslim bulan ini via transfer Bank Jatim"
+                           class="w-full rounded-xl border-slate-200 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 text-xs focus:border-emerald-500 focus:ring-emerald-500">
+                </div>
+
                 {{-- Actions --}}
                 <div class="mt-5 flex items-center justify-between flex-wrap gap-3">
                     <a href="{{ route('muzaki-upz.massal.index') }}" class="text-xs font-semibold text-slate-500 hover:underline">
@@ -315,23 +324,41 @@
                         <thead>
                             <tr class="bg-slate-50 dark:bg-neutral-900 text-slate-500 dark:text-neutral-400 uppercase text-[10px] tracking-wider">
                                 <th class="px-4 py-2.5 text-left">Waktu</th>
-                                <th class="px-4 py-2.5 text-left">File</th>
-                                <th class="px-4 py-2.5 text-right">Baris</th>
+                                <th class="px-4 py-2.5 text-left">File &amp; Catatan</th>
+                                <th class="px-4 py-2.5 text-right">Progres Verifikasi</th>
                                 <th class="px-4 py-2.5 text-right">Total</th>
                                 <th class="px-4 py-2.5 text-left">Status</th>
+                                <th class="px-4 py-2.5 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-neutral-700">
                             @foreach ($batches as $batch)
                                 <tr>
-                                    <td class="px-4 py-3 text-slate-500">{{ $batch->created_at->format('d/m/Y H:i') }}</td>
-                                    <td class="px-4 py-3 font-semibold text-slate-700 dark:text-neutral-200 max-w-[220px] truncate">{{ $batch->file_name }}</td>
-                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-neutral-300">{{ $batch->total_transactions }}</td>
-                                    <td class="px-4 py-3 text-right font-display font-bold text-slate-800 dark:text-white">Rp {{ number_format((float) $batch->total_amount, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">{{ $batch->created_at->format('d/m/Y H:i') }}</td>
                                     <td class="px-4 py-3">
+                                        <div class="font-semibold text-slate-700 dark:text-neutral-200 max-w-[220px] truncate">{{ $batch->file_name }}</div>
+                                        @if ($batch->catatan)
+                                            <div class="text-[10px] text-slate-400 max-w-[240px] truncate">{{ $batch->catatan }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-neutral-300 whitespace-nowrap">
+                                        <span class="text-emerald-700 dark:text-emerald-400 font-semibold">{{ $batch->approved_count ?? 0 }} acc</span>
+                                        @if (($batch->rejected_count ?? 0) > 0)
+                                            <span class="text-red-600"> / {{ $batch->rejected_count }} tolak</span>
+                                        @endif
+                                        <span class="text-slate-400"> ({{ $batch->total_transactions }} baris)</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right font-display font-bold text-slate-800 dark:text-white whitespace-nowrap">Rp {{ number_format((float) $batch->total_amount, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
                                         <span class="px-2.5 py-1 rounded-full text-[10px] font-bold {{ $statusStyles[$batch->status] ?? 'bg-slate-100 text-slate-600' }}">
                                             {{ $statusLabels[$batch->status] ?? $batch->status }}
                                         </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                                        <a href="{{ route('muzaki-upz.massal.show', $batch) }}"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
+                                            Lihat Rincian
+                                        </a>
                                     </td>
                                 </tr>
                             @endforeach

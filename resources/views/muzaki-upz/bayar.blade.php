@@ -46,10 +46,16 @@
             </div>
         @endif
 
+        {{-- Kalkulator ZIS Terintegrasi --}}
+        <div class="mb-6">
+            <x-zakat-calculator mode="inline" :defaultOpen="true" />
+        </div>
+
         {{-- Payment Form --}}
-        <form method="POST" action="{{ route('muzaki-upz.bayar.store') }}" enctype="multipart/form-data"
+        <form id="muzaki-bayar-form" method="POST" action="{{ route('muzaki-upz.bayar.store') }}" enctype="multipart/form-data"
               class="bg-white dark:bg-neutral-800 rounded-3xl border border-slate-200 dark:border-neutral-700 shadow-sm p-6 sm:p-8 space-y-6"
-              x-data="{ nominal: '{{ old('jumlah', 100000) }}', untuk: '{{ old('untuk', 'diri') }}', metode: '{{ old('metode', 'transfer') }}', setNominal(val) { this.nominal = val; } }">
+              x-data="{ jenisDana: '{{ old('jenis_dana', $selectedJenis ?? 'zakat_maal') }}', nominal: '{{ old('jumlah', $prefillNominal ?? 100000) }}', untuk: '{{ old('untuk', 'diri') }}', metode: '{{ old('metode', 'transfer') }}', setNominal(val) { this.nominal = val; } }"
+              @zakat-calculated.window="if ($event.detail.jenis) { jenisDana = $event.detail.jenis; } if ($event.detail.nominal) { nominal = $event.detail.nominal; } $el.scrollIntoView({ behavior: 'smooth', block: 'start' });">
             @csrf
 
             {{-- 1. Atas Nama --}}
@@ -112,8 +118,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @foreach ($jenisOptions as $key => $opt)
                         <label class="relative flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all hover:border-emerald-500 dark:hover:border-emerald-600 bg-slate-50/50 dark:bg-neutral-850 border-slate-200 dark:border-neutral-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 dark:has-[:checked]:bg-emerald-950/40">
-                            <input type="radio" name="jenis_dana" value="{{ $key }}"
-                                   {{ old('jenis_dana', 'zakat_maal') === $key ? 'checked' : '' }}
+                            <input type="radio" name="jenis_dana" value="{{ $key }}" x-model="jenisDana"
+                                   {{ old('jenis_dana', $selectedJenis ?? 'zakat_maal') === $key ? 'checked' : '' }}
                                    class="mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300">
                             <div class="space-y-0.5">
                                 <div class="flex items-center gap-2">

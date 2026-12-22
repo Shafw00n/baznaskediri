@@ -9,6 +9,7 @@ use App\Traits\HasEncryptedPii;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Permohonan extends Model
 {
@@ -85,6 +86,11 @@ class Permohonan extends Model
     public function files(): HasMany
     {
         return $this->hasMany(PermohonanFile::class);
+    }
+
+    public function suratPermohonan(): HasOne
+    {
+        return $this->hasOne(SuratPermohonan::class, 'permohonan_id');
     }
 }
 

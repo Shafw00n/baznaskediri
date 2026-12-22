@@ -374,4 +374,82 @@ class MustahikPortalTest extends TestCase
             ->assertSee('Pengajuan Online Dikhususkan Warga Kota Kediri (Non-Ibnu Sabil)')
             ->assertSee('https://wa.me/6281234567890');
     }
+
+    public function test_mustahik_dashboard_aggregates_status_counts_and_synced_penyaluran_summary(): void
+    {
+        $mustahik = Mustahik::create([
+            'nama' => 'Shofwan Uji',
+            'nik' => '3571010108050099',
+            'no_hp' => '081335125499',
+            'alamat' => 'Jl. Penanggungan',
+            'kategori' => 'miskin',
+            'status' => 'aktif',
+        ]);
+
+        $user = User::create([
+            'name' => 'Shofwan Uji',
+            'email' => 'shofwan.uji@example.com',
+            'password' => Hash::make('Password123'),
+            'role' => RoleEnum::MUSTAHIK,
+            'mustahik_id' => $mustahik->id,
+            'is_active' => true,
+        ]);
+
+        $program = Program::create([
+            'nama' => 'Kediri Sehat',
+            'slug' => 'kediri-sehat',
+            'status' => 'aktif',
+        ]);
+
+        Permohonan::create([
+            'reference_number' => 'PRQ-20261222-WAIT',
+            'mustahik_id' => $mustahik->id,
+            'nik' => $mustahik->nik,
+            'nama' => $mustahik->nama,
+            'alamat' => $mustahik->alamat,
+            'no_hp' => $mustahik->no_hp,
+            'program_id' => $program->id,
+            'nominal_pengajuan' => 400000,
+            'status' => StatusPermohonanEnum::PENDING_VERIFIKASI->value,
+        ]);
+
+        Permohonan::create([
+            'reference_number' => 'PRQ-20261222-REJ',
+            'mustahik_id' => $mustahik->id,
+            'nik' => $mustahik->nik,
+            'nama' => $mustahik->nama,
+            'alamat' => $mustahik->alamat,
+            'no_hp' => $mustahik->no_hp,
+            'program_id' => $program->id,
+            'nominal_pengajuan' => 600000,
+            'status' => StatusPermohonanEnum::REJECTED->value,
+            'rejection_reason' => 'Berkas belum sesuai',
+        ]);
+
+        Penyaluran::create([
+            'mustahik_id' => $mustahik->id,
+            'program_id' => $program->id,
+            'jumlah' => 500000,
+            'jenis_bantuan' => 'Tunai',
+            'tanggal' => now()->toDateString(),
+            'status' => DonationStatusEnum::APPROVED->value,
+        ]);
+        Penyaluran::create([
+            'mustahik_id' => $mustahik->id,
+            'program_id' => $program->id,
+            'jumlah' => 300000,
+            'jenis_bantuan' => 'Tunai',
+            'tanggal' => now()->toDateString(),
+            'status' => DonationStatusEnum::PENDING->value,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('portal-mustahik.dashboard'))
+            ->assertOk()
+            ->assertSee('Termasuk 1 pengajuan ditolak')
+            ->assertSee('1 menunggu, 0 terverifikasi')
+            ->assertSee('1 kali penyaluran disetujui')
+            ->assertSee('Rp 500.000')
+            ->assertSee('Lengkapi Profil &amp; Berkas (KTP/KK)', false);
+    }
 }

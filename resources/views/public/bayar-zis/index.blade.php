@@ -29,7 +29,8 @@
         setNominal(val) {
             this.jumlah = val;
         }
-    }">
+    }"
+    @zakat-calculated.window="if ($event.detail.jenis) { jenis = $event.detail.jenis; } if ($event.detail.nominal) { jumlah = $event.detail.nominal; }">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
             @if (session('error'))
@@ -53,6 +54,10 @@
                     </ul>
                 </div>
             @endif
+
+            <div class="mb-8">
+                <x-zakat-calculator mode="inline" :defaultOpen="false" />
+            </div>
 
             <form method="POST" action="{{ route('public.bayar-zis.store') }}" enctype="multipart/form-data" class="space-y-8">
                 @csrf

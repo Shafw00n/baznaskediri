@@ -7,9 +7,8 @@
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 class="text-xl font-bold text-slate-900 dark:text-neutral-100">Hibah / APBD Operasional</h1>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Kas Masuk &amp; Kas Keluar · RBAC
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                        Kas Masuk &amp; Kas Keluar | RBAC
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-neutral-400 mt-1">

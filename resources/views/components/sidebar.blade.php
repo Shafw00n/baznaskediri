@@ -87,9 +87,8 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <h4 class="truncate text-xs font-bold leading-none text-slate-800">{{ $u->name }}</h4>
-                    <p class="mt-1 flex items-center gap-1 truncate text-[10px] font-semibold text-emerald-600">
-                        <span class="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500"></span>
-                        <span class="truncate">{{ $u->role->label() }}{{ $u->bidang ? ' · ' . $u->bidang->shortLabel() : '' }}</span>
+                    <p class="mt-1 truncate text-[10px] font-semibold text-emerald-600">
+                        {{ $u->role->label() }}{{ $u->bidang ? ' | ' . $u->bidang->shortLabel() : '' }}
                     </p>
                 </div>
             </div>

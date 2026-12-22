@@ -66,9 +66,11 @@ Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::clas
     Route::bind('user', fn (string $value) => \App\Models\User::withTrashed()->find($value));
 
     Route::get('muzakis/export', [MuzakiController::class, 'export'])->name('muzakis.export');
+    Route::get('muzakis/import/template', [MuzakiController::class, 'importTemplate'])->name('muzakis.import.template');
     Route::get('muzakis/import', [MuzakiController::class, 'importForm'])->name('muzakis.import');
     Route::post('muzakis/import/preview', [MuzakiController::class, 'importPreview'])->name('muzakis.import.preview');
     Route::post('muzakis/import/commit', [MuzakiController::class, 'importCommit'])->name('muzakis.import.commit');
+    Route::get('muzakis/migrate/template', [MuzakiController::class, 'migrateTemplate'])->name('muzakis.migrate.template');
     Route::get('muzakis/migrate', [MuzakiController::class, 'migrateForm'])->name('muzakis.migrate');
     Route::post('muzakis/migrate/preview', [MuzakiController::class, 'migratePreview'])->name('muzakis.migrate.preview');
     Route::post('muzakis/migrate/import', [MuzakiController::class, 'migrateImport'])->name('muzakis.migrate.import');
@@ -140,6 +142,8 @@ Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::clas
         ->name('admin.wa-kontrol');
     Route::post('/admin/wa-kontrol/{donasiId}/kirim', [App\Http\Controllers\Admin\WaKontrolController::class, 'kirimWA'])
         ->name('admin.wa-kontrol.kirim');
+    Route::post('/admin/wa-kontrol/{donasiId}/tandai-terkirim', [App\Http\Controllers\Admin\WaKontrolController::class, 'tandaiTerkirim'])
+        ->name('admin.wa-kontrol.tandai');
 
     Route::resource('amils', AmilController::class)
         ->except(['show', 'destroy'])
@@ -191,6 +195,7 @@ Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::clas
         Route::prefix('administrasi')->name('administrasi.')->group(function (): void {
             Route::prefix('arsip-surat')->name('arsip-surat.')->group(function (): void {
                 Route::get('/', [ArsipSuratController::class, 'index'])->name('index');
+                Route::get('/template', [ArsipSuratController::class, 'template'])->name('template');
                 Route::get('/import', [ArsipSuratController::class, 'importForm'])->name('import');
                 Route::post('/import/commit', [ArsipSuratController::class, 'importCommit'])->name('import.commit');
                 Route::get('/export', [ArsipSuratController::class, 'export'])->name('export');
@@ -220,6 +225,7 @@ Route::middleware(['auth', 'amil', \App\Http\Middleware\PreventBackHistory::clas
                 Route::get('/create', [AsetController::class, 'create'])->name('create');
                 Route::post('/', [AsetController::class, 'store'])->name('store');
                 Route::get('/labels', [AsetController::class, 'labels'])->name('labels');
+                Route::get('/template', [AsetController::class, 'template'])->name('template');
                 Route::get('/import', [AsetController::class, 'importForm'])->name('import');
                 Route::post('/import/commit', [AsetController::class, 'importCommit'])->name('import.commit');
                 Route::get('/export', [AsetController::class, 'export'])->name('export');

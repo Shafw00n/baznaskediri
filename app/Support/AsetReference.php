@@ -170,6 +170,9 @@ class AsetReference
     public static function resolveKategoriByLabel(string $label): ?array
     {
         $needle = strtolower(trim($label));
+        if ($needle === '') {
+            return null;
+        }
         foreach (self::kategoriAsetOptions() as $kode => $meta) {
             if ($kode === trim($label) || strtolower($meta['label']) === $needle || str_contains(strtolower($meta['label']), $needle)) {
                 return ['kode' => $kode, 'label' => $meta['label']];
@@ -185,6 +188,9 @@ class AsetReference
     public static function resolveSumberByLabel(string $label): ?array
     {
         $needle = strtolower(trim($label));
+        if ($needle === '') {
+            return null;
+        }
         foreach (self::sumberDanaOptions() as $kode => $lbl) {
             if (strtolower($kode) === $needle || strtolower($lbl) === $needle || str_contains(strtolower($lbl), $needle)) {
                 return ['kode' => $kode, 'label' => $lbl];
@@ -200,6 +206,9 @@ class AsetReference
     public static function resolveTypeByLabel(string $label): ?array
     {
         $needle = strtolower(trim($label));
+        if ($needle === '') {
+            return null;
+        }
         foreach (self::typeBarangOptions() as $kode => $meta) {
             if (strtolower($kode) === $needle || strtolower($meta['label']) === $needle) {
                 return array_merge(['kode' => $kode], $meta);

@@ -38,6 +38,13 @@ return [
     'whatsapp' => [
         'driver' => env('WA_DRIVER', 'fonnte'), // 'fonnte' | 'wablas'
         'enabled' => filter_var(env('WA_NOTIF_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'bulk_max_per_click' => max(1, (int) env('WA_BULK_MAX_PER_CLICK', 25)),
+        'bulk_max_per_day' => max(1, (int) env('WA_BULK_MAX_PER_DAY', 100)),
+        'bulk_delay_seconds' => max(0, (int) env('WA_BULK_DELAY_SECONDS', 2)),
+        'bulk_cooldown_days' => max(0, (int) env('WA_BULK_COOLDOWN_DAYS', 30)),
+        'bulk_hours_enabled' => filter_var(env('WA_BULK_HOURS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'bulk_start_hour' => (int) env('WA_BULK_START_HOUR', 8),
+        'bulk_end_hour' => (int) env('WA_BULK_END_HOUR', 20),
     ],
 
     'fonnte' => [

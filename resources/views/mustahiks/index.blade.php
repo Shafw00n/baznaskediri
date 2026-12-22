@@ -3,31 +3,33 @@
         {{ __('Daftar Mustahik') }}
     </x-slot>
 
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         {{-- Header: Judul & Tombol Export / Registrasi --}}
-        <div class="p-6 pb-4 border-b border-gray-100">
+        <div class="p-6 pb-4 border-b border-slate-100">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 font-display">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 font-display">
                     Daftar Mustahik
                 </h1>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'simba'])) }}"
-                        class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                        Export SIMBA (.xlsx)
-                    </a>
-                    <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'xlsx_lengkap'])) }}"
-                        class="inline-flex items-center px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded shadow-sm transition-colors"
-                        title="Format 22 kolom lengkap termasuk NRM, Wilayah terpisah, Asnaf & Desil">
-                        Excel Lengkap
-                    </a>
+                    @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::EXPORT_DATA))
+                        <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'simba'])) }}"
+                            class="inline-flex items-center px-3.5 py-2 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-xl transition-colors">
+                            Export SIMBA (.xlsx)
+                        </a>
+                        <a href="{{ route('mustahiks.export', array_merge(request()->query(), ['format' => 'xlsx_lengkap'])) }}"
+                            class="inline-flex items-center px-3.5 py-2 border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold rounded-xl transition-colors"
+                            title="Format 22 kolom lengkap termasuk NRM, Wilayah terpisah, Asnaf & Desil">
+                            Excel Lengkap
+                        </a>
+                    @endif
                     @can('create', \App\Models\Mustahik::class)
                         <a href="{{ route('mustahiks.migrate') }}"
-                            class="inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            class="inline-flex items-center px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl shadow-sm transition-colors">
                             Import Excel
                         </a>
                         <a href="{{ route('mustahiks.create') }}"
-                            class="inline-flex items-center px-4 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                            Registrasi
+                            class="inline-flex items-center px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+                            + Registrasi
                         </a>
                     @endcan
                 </div>
@@ -85,19 +87,10 @@
             }">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-2 items-center">
-                    {{-- Dropdown Action --}}
-                    <div class="sm:col-span-2">
-                        <select id="actionSelectMustahik" onchange="handleActionMustahik(this.value)"
-                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-2 pr-6 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
-                            <option value="">Action</option>
-                            <option value="import">Import Excel / CSV</option>
-                        </select>
-                    </div>
-
                     {{-- Filter Kecamatan --}}
-                    <div class="sm:col-span-2">
+                    <div class="sm:col-span-3">
                         <select name="kecamatan" x-model="selectedKecamatan" @change="onKecChange()"
-                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 px-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            class="w-full text-xs rounded-xl border-slate-300 bg-white py-1.5 px-2.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-700 shadow-sm">
                             <option value="">-- Kecamatan --</option>
                             @foreach ($kecamatanList as $kec)
                                 <option value="{{ $kec }}" @selected(request('kecamatan') === $kec)>{{ $kec }}</option>
@@ -108,7 +101,7 @@
                     {{-- Filter Kelurahan --}}
                     <div class="sm:col-span-3">
                         <select name="kelurahan" x-model="selectedKelurahan" @change="onKelChange()"
-                            class="w-full text-xs rounded border-gray-300 bg-white py-1.5 px-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            class="w-full text-xs rounded-xl border-slate-300 bg-white py-1.5 px-2.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-700 shadow-sm">
                             <option value="">-- Kelurahan (46 Kota Kediri) --</option>
                             <template x-for="kel in availableKelurahans" :key="kel">
                                 <option :value="kel" x-text="kel" :selected="selectedKelurahan === kel"></option>
@@ -117,21 +110,21 @@
                     </div>
 
                     {{-- Input Keyword --}}
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4">
                         <input type="text" name="keyword" value="{{ request('keyword', request('search')) }}"
                             placeholder="Cari nama, NIK, NRM..."
-                            class="w-full text-xs rounded border-gray-300 py-1.5 px-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                            class="w-full text-xs rounded-xl border-slate-300 py-1.5 px-3 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 placeholder-slate-400 text-slate-800 shadow-sm">
                     </div>
 
                     {{-- Tombol Filter --}}
-                    <div class="sm:col-span-2 flex items-center gap-1">
+                    <div class="sm:col-span-2 flex items-center gap-1.5">
                         <button type="submit"
-                            class="flex-1 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors text-center">
+                            class="flex-1 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors text-center">
                             Filter
                         </button>
                         @if(request('kecamatan') || request('kelurahan') || request('keyword'))
                             <a href="{{ route('mustahiks.index', ['tab' => $tab]) }}" title="Reset Filter"
-                                class="px-2 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold rounded shadow-sm transition-colors">
+                                class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors">
                                 Reset
                             </a>
                         @endif
@@ -155,9 +148,9 @@
             </form>
 
             {{-- Tabel SIMBA Data Mustahik --}}
-            <div class="overflow-x-auto border border-gray-200 rounded">
-                <table class="min-w-full divide-y divide-gray-200 text-xs">
-                    <thead class="bg-white border-b-2 border-gray-700 text-gray-800 font-bold tracking-wider">
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold tracking-wider">
                         <tr>
                             <th class="w-12 px-3 py-2.5 text-center border-r border-gray-200">NO</th>
                             <th class="px-4 py-2.5 text-left border-r border-gray-200">NRM / NIK</th>
@@ -169,7 +162,7 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($mustahiks as $mustahik)
-                            <tr class="hover:bg-blue-50/40 transition-colors">
+                            <tr class="hover:bg-emerald-50/40 transition-colors">
                                 <td class="px-3 py-2.5 text-center font-medium text-gray-600 border-r border-gray-100">
                                     {{ ($mustahiks->currentPage() - 1) * $mustahiks->perPage() + $loop->iteration }}
                                 </td>
@@ -182,7 +175,7 @@
                                 </td>
                                 <td class="px-4 py-2.5 border-r border-gray-100">
                                     <a href="{{ route('mustahiks.show', $mustahik) }}"
-                                       class="text-[#007bff] hover:text-[#0056b3] hover:underline font-semibold"
+                                       class="text-emerald-700 hover:text-emerald-800 hover:underline font-semibold"
                                        title="Klik untuk melihat detail & profil">
                                         {{ $mustahik->nama }}
                                     </a>
@@ -206,16 +199,23 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 text-center space-x-1.5 whitespace-nowrap">
-                                    <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id]) }}"
-                                        class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors"
-                                        title="Input Bantuan / Penyaluran Dana">
-                                        Terima Dana
-                                    </a>
-                                    <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id, 'sumber' => 'mpzis']) }}"
-                                        class="inline-block px-2.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors"
-                                        title="Transaksi MPZIS">
-                                        MPZIS
-                                    </a>
+                                    @can('create', \App\Models\Penyaluran::class)
+                                        <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id]) }}"
+                                            class="inline-block px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+                                            title="Input Bantuan / Penyaluran Dana">
+                                            Terima Dana
+                                        </a>
+                                        <a href="{{ route('penyalurans.create', ['mustahik_id' => $mustahik->id, 'sumber' => 'mpzis']) }}"
+                                            class="inline-block px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+                                            title="Transaksi MPZIS">
+                                            MPZIS
+                                        </a>
+                                    @else
+                                        <a href="{{ route('mustahiks.show', $mustahik) }}"
+                                            class="text-xs font-semibold text-emerald-700 hover:underline">
+                                            Detail
+                                        </a>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty
@@ -240,12 +240,4 @@
             </div>
         </div>
     </div>
-
-    <script>
-        function handleActionMustahik(val) {
-            if (val === 'import') {
-                window.location.href = "{{ route('mustahiks.migrate') }}";
-            }
-        }
-    </script>
 </x-app-layout>

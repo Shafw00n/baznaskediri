@@ -557,12 +557,26 @@ class LayananUtamaTransaksiTest extends TestCase
             ->assertSee('Kalkulator Hitung Zakat')
             ->assertSee('Zakat Penghasilan')
             ->assertSee('Zakat Maal (Harta)')
+            ->assertSee('Zakat Emas &amp; Perak', false)
+            ->assertSee('Zakat Perdagangan')
             ->assertSee('Zakat Fitrah')
-            ->assertSee('Fidyah');
+            ->assertSee('Fidyah')
+            ->assertSee('Infaq / Sedekah');
 
         $this->get(route('public.bayar-zis', ['jenis' => 'zakat_fitrah', 'nominal' => 180000]))
             ->assertStatus(200)
-            ->assertSee('180000');
+            ->assertSee('180000')
+            ->assertSee('Gunakan ke Form Setoran');
+
+        [$upzUser] = $this->muzakiUpzUser();
+        $this->actingAs($upzUser)
+            ->get(route('muzaki-upz.bayar', ['jenis' => 'fidyah', 'nominal' => 90000]))
+            ->assertStatus(200)
+            ->assertSee('Kalkulator Hitung Zakat')
+            ->assertSee('Zakat Emas &amp; Perak', false)
+            ->assertSee('Zakat Perdagangan')
+            ->assertSee('90000')
+            ->assertSee('Gunakan ke Form Setoran');
     }
 
     public function test_public_bayar_zis_renders_midtrans_panel_and_flash_error_and_sanitizes_customer_details(): void

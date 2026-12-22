@@ -16,11 +16,19 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-6 text-gray-900">
             @if ($summary === null)
-                <h2 class="text-lg font-semibold mb-4">Upload File Excel</h2>
-                <p class="text-sm text-gray-500 mb-4">
-                    Format kolom: <code class="bg-gray-100 px-1 rounded">No, Tgl Reg, No Reg., NPWZ, Nama</code> — sesuai file daftar muzaki dari BAZNAS.
-                    Baris pertama = header. NPWZ kosong akan digenerate otomatis (lanjut dari nomor terakhir), baris yang sudah terdaftar otomatis dilewati.
-                </p>
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-lg font-semibold">Upload File Excel</h2>
+                        <p class="text-sm text-gray-500 mt-1">
+                            Format kolom: <code class="bg-gray-100 px-1 rounded">No, Tgl Reg, No Reg., NPWZ, Nama</code> — juga mendukung file hasil <strong>Export to Excel</strong> dari menu Daftar Muzaki.
+                            Baris pertama = header. NPWZ kosong akan digenerate otomatis (lanjut dari nomor terakhir), baris yang sudah terdaftar otomatis dilewati.
+                        </p>
+                    </div>
+                    <a href="{{ route('muzakis.import.template') }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition shrink-0">
+                        <i class="ti ti-download text-sm"></i> Unduh Template (.xlsx)
+                    </a>
+                </div>
                 <form method="POST" action="{{ route('muzakis.import.preview') }}" enctype="multipart/form-data"
                     x-data="{
                         dragging: false,

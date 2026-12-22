@@ -29,14 +29,24 @@ class WaNotificationService
         return $this->enabled();
     }
 
-    public function sendDonationThanks(
-        string $phone,
+    public function hasGatewayCredentials(): bool
+    {
+        if ($this->driver() === 'wablas') {
+            return trim((string) config('services.wablas.token')) !== ''
+                && trim((string) config('services.wablas.url', 'https://sby.wablas.com/api/v2/send-message')) !== '';
+        }
+
+        return trim((string) config('services.fonnte.token')) !== ''
+            && trim((string) config('services.fonnte.url', 'https://api.fonnte.com/send')) !== '';
+    }
+
+    public function buildDonationThanksMessage(
         string $nama,
         float $jumlah,
         string $jenisDana,
         ?\DateTimeInterface $tanggal = null
-    ): bool {
-        $tanggal = $tanggal
+    ): string {
+        $tanggalLabel = $tanggal
             ? \Illuminate\Support\Carbon::instance($tanggal)->locale('id')->translatedFormat('j F Y')
             : now()->locale('id')->translatedFormat('j F Y');
 
@@ -49,13 +59,33 @@ class WaNotificationService
                 ? 'infaq/sedekah'
                 : 'donasi');
 
-        $message = "Assalamualaikum warahmatullahi wabarakatuh _{$nama}_\n\n"
-            . "Alhamdulillah, kami ucapkan terima kasih atas kepercayaan Bapak/Ibu yg telah memberikan _{$jenisDana}_ kepada BAZNAS Kota Kediri pada _{$tanggal}_ sebesar _{$nominal}_.\n\n"
+        return "Assalamualaikum warahmatullahi wabarakatuh _{$nama}_\n\n"
+            . "Alhamdulillah, kami ucapkan terima kasih atas kepercayaan Bapak/Ibu yg telah memberikan _{$jenisDana}_ kepada BAZNAS Kota Kediri pada _{$tanggalLabel}_ sebesar _{$nominal}_.\n\n"
             . "Semoga Allah meridhoi atas amal ibadah kita semua.\n\n"
             . "ﺁﺟَﺮَﻙ ﺍﻟﻠﻪُ ﻓِﻴْﻤَﺎ ﺍَﻋْﻄَﻴْﺖَ ﻭَﺑَﺎﺭَﻙَ ﻓِﻴْﻤَﺎ ﺍَﺑْﻘَﻴْﺖَ ﻭَﺟَﻌَﻠَﻪُ ﻟَﻚَ ﻃَﻬُﻮْﺭًﺍ\n\n"
             . "_Aajaraka Allahu fiima a’thayta, wa baaraka fiima abqayta wa ja’alahu laka thahuran_.\n\n"
             . "*“Semoga Allah memberikan pahala atas {$sebutan} yang Bapak/Ibu tunaikan, dan semoga Allah memberikan berkah atas harta yang Bapak/Ibu miliki dan menjadikannya sebagai pembersih harta bagi Bapak, ibu dan keluarga .”*\n\n"
             . "*Aamiin Ya Rabbal Alamin* 🤲🏻";
+    }
+
+    public function buildWhatsAppWebUrl(string $phone, string $message): ?string
+    {
+        $normalized = $this->normalizePhone($phone);
+        if ($normalized === '' || strlen($normalized) < 9) {
+            return null;
+        }
+
+        return 'https://wa.me/' . $normalized . '?text=' . rawurlencode($message);
+    }
+
+    public function sendDonationThanks(
+        string $phone,
+        string $nama,
+        float $jumlah,
+        string $jenisDana,
+        ?\DateTimeInterface $tanggal = null
+    ): bool {
+        $message = $this->buildDonationThanksMessage($nama, $jumlah, $jenisDana, $tanggal);
 
         return $this->send($phone, $message);
     }

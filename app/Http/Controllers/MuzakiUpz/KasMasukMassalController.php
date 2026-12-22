@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\MuzakiUpz;
 
 use App\Enums\DonationStatusEnum;
-use App\Enums\RoleEnum;
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Models\DonasiBatch;
 use App\Models\Muzaki;
@@ -12,6 +12,7 @@ use App\Notifications\KasMasukBatchPendingNotification;
 use App\Services\KasMasukBatchImportService;
 use App\Services\KasMasukTemplateWriter;
 use App\Support\PiiCrypto;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,12 +48,31 @@ class KasMasukMassalController extends Controller
         return view('muzaki-upz.kas-masuk-massal', [
             'user' => $user,
             'muzaki' => $muzaki,
-            'batches' => DonasiBatch::where('uploaded_by', $user->id)
-                ->latest()
-                ->take(10)
-                ->get(),
+            'batches' => $this->recentBatchesFor($user, $muzaki),
             'preview' => null,
         ]);
+    }
+
+    /**
+     * Rincian status verifikasi per anggota sekantor pada sebuah batch milik UPZ.
+     */
+    public function show(DonasiBatch $batch): View
+    {
+        $user = Auth::user();
+        $muzaki = $this->ensureLembaga();
+
+        abort_unless(
+            (int) $batch->uploaded_by === (int) $user->id || (int) $batch->muzaki_upz_id === (int) $muzaki->id,
+            403
+        );
+
+        $batch->load([
+            'uploader:id,name',
+            'muzakiUpz:id,nama,npwz,lembaga_instansi',
+            'donasis' => fn ($q) => $q->with(['muzaki:id,nama,npwz,lembaga_instansi', 'verifier:id,name'])->orderBy('id'),
+        ]);
+
+        return view('muzaki-upz.kas-masuk-massal-show', compact('user', 'muzaki', 'batch'));
     }
 
     /**
@@ -102,10 +122,7 @@ class KasMasukMassalController extends Controller
         return view('muzaki-upz.kas-masuk-massal', [
             'user' => $user,
             'muzaki' => $muzaki,
-            'batches' => DonasiBatch::where('uploaded_by', $user->id)
-                ->latest()
-                ->take(10)
-                ->get(),
+            'batches' => $this->recentBatchesFor($user, $muzaki),
             'preview' => $preview,
         ]);
     }
@@ -121,6 +138,7 @@ class KasMasukMassalController extends Controller
             'selected' => ['nullable', 'array'],
             'selected.*' => ['integer'],
             'selected_json' => ['nullable', 'string'],
+            'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
         $selectedRows = $this->batchImportService->extractSelectedRowNumbers(
@@ -140,6 +158,7 @@ class KasMasukMassalController extends Controller
                     'upz_muzaki' => $muzaki,
                     'status' => DonationStatusEnum::PENDING,
                     'metode' => null,
+                    'catatan' => $validated['catatan'] ?? null,
                     'catatan_suffix' => 'Input massal UPZ: '.$muzaki->nama,
                 ]
             );
@@ -154,16 +173,33 @@ class KasMasukMassalController extends Controller
 
         $batch = $result['batch'];
 
-        User::query()
-            ->whereIn('role', [RoleEnum::ADMIN->value, RoleEnum::SUPERADMIN->value])
-            ->where('is_active', true)
-            ->get()
-            ->each(fn (User $admin) => $admin->notify(new KasMasukBatchPendingNotification($batch, Auth::user())));
+        User::notificationRecipientsForPermission(PermissionEnum::VERIFY_DONASI)
+            ->each(fn (User $verifier) => $verifier->notify(new KasMasukBatchPendingNotification($batch, Auth::user())));
 
         return redirect()->route('muzaki-upz.massal.index')
             ->with('success', 'Berhasil mengirim '.$batch->total_transactions.' transaksi (Rp '
                 .number_format((float) $batch->total_amount, 0, ',', '.')
                 .') ke admin untuk diverifikasi.');
+    }
+
+    /**
+     * @return Collection<int, DonasiBatch>
+     */
+    private function recentBatchesFor(User $user, Muzaki $muzaki): Collection
+    {
+        return DonasiBatch::query()
+            ->where(function ($q) use ($user, $muzaki) {
+                $q->where('uploaded_by', $user->id)
+                    ->orWhere('muzaki_upz_id', $muzaki->id);
+            })
+            ->withCount([
+                'donasis as pending_count' => fn ($q) => $q->where('status', DonationStatusEnum::PENDING->value),
+                'donasis as approved_count' => fn ($q) => $q->where('status', DonationStatusEnum::APPROVED->value),
+                'donasis as rejected_count' => fn ($q) => $q->where('status', DonationStatusEnum::REJECTED->value),
+            ])
+            ->latest()
+            ->take(10)
+            ->get();
     }
 
     /**

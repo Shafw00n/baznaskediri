@@ -54,6 +54,9 @@ Route::prefix('muzaki-upz')
         Route::get('/kas-masuk-massal/template', [KasMasukMassalController::class, 'template'])->name('massal.template');
         Route::post('/kas-masuk-massal/preview', [KasMasukMassalController::class, 'preview'])->name('massal.preview');
         Route::post('/kas-masuk-massal/commit', [KasMasukMassalController::class, 'commit'])->name('massal.commit');
+        Route::get('/kas-masuk-massal/{batch}', [KasMasukMassalController::class, 'show'])
+            ->whereNumber('batch')
+            ->name('massal.show');
         Route::get('/profil', [DashboardController::class, 'profil'])->name('profil');
         Route::put('/profil', [DashboardController::class, 'updateProfil'])->name('profil.update');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

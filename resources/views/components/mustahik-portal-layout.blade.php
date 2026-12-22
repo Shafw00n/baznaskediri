@@ -9,7 +9,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/webp" href="{{ asset('img/garuda.webp') }}">
 
-    <title>{{ $title }} — BAZNAS Kota Kediri</title>
+    <title>{{ $title }} | BAZNAS Kota Kediri</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -99,12 +99,6 @@
                         <i x-show="isDark" x-cloak class="ti ti-sun text-lg"></i>
                     </button>
 
-                    <a href="{{ route('portal-mustahik.ajukan') }}"
-                       class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white whitespace-nowrap shrink-0 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-sm transition-all">
-                        <i class="ti ti-plus text-sm"></i>
-                        Ajukan Bantuan
-                    </a>
-
                     {{-- User Dropdown --}}
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                         <button @click="open = !open" type="button"
@@ -180,7 +174,7 @@
     {{-- Footer --}}
     <footer class="border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 py-5 mt-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-neutral-400">
-            <span>&copy; {{ date('Y') }} BAZNAS Kota Kediri &middot; Portal Mustahik</span>
+            <span>&copy; {{ date('Y') }} BAZNAS Kota Kediri | Portal Mustahik</span>
             <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium">
                 <i class="ti ti-shield-lock text-sm"></i> Data pribadi dilindungi dengan enkripsi AES-256
             </span>

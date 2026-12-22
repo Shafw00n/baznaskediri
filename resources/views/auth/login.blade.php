@@ -192,12 +192,11 @@
             <div class="absolute inset-0 bg-gradient-to-tr from-emerald-900/90 via-emerald-800/70 to-emerald-600/40 -z-10 pointer-events-none"></div>
             <div class="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] opacity-[0.06] -z-10 pointer-events-none"></div>
 
-            {{-- Top Decorative Floating Element --}}
+            {{-- Top Security Indicator --}}
             <div class="flex justify-end z-10">
-                <div class="px-4 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-xs font-semibold flex items-center gap-2">
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-                    <span>Sistem Enkripsi Server Aktif</span>
-                </div>
+                <span class="text-[11px] font-medium text-emerald-200/80">
+                    Sistem Enkripsi Server Aktif
+                </span>
             </div>
 
             {{-- Center: Inspirational Branding Content --}}
@@ -245,8 +244,7 @@
                     <p class="text-xs italic text-emerald-100 leading-relaxed">
                         "Sesungguhnya zakat itu hanyalah untuk orang-orang fakir, orang miskin, amil zakat, orang yang dilunakkan hatinya (mualaf), untuk memerdekakan hamba sahaya, untuk membebaskan orang yang berutang, untuk jalan Allah, dan untuk orang yang sedang dalam perjalanan — sebagai kewajiban dari Allah. Allah Maha Mengetahui, Maha Bijaksana."
                     </p>
-                    <footer class="mt-2 text-[11px] font-semibold text-gold-400 flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
+                    <footer class="mt-2 text-[11px] font-semibold text-gold-400">
                         <span>(QS. At-Taubah: 60)</span>
                     </footer>
                 </blockquote>

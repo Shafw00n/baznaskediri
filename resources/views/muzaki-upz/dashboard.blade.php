@@ -7,10 +7,9 @@
 
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="space-y-2">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-emerald-200">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
                     {{ $muzaki?->isLembaga() ? 'Muzaki Lembaga / Bendahara UPZ' : 'Muzaki Perorangan (Mandiri)' }}
-                </div>
+                </p>
                 <h1 class="font-display font-black text-2xl sm:text-3xl lg:text-4xl">
                     Assalamu'alaikum, {{ $muzaki?->nama ?? $user->name }}!
                 </h1>
@@ -267,6 +266,58 @@
                     </div>
                 @endif
             </div>
+
+            @if ($muzaki?->isLembaga())
+                {{-- Ringkasan Batch Input Massal UPZ --}}
+                <div class="bg-white dark:bg-neutral-800 rounded-3xl border border-slate-200 dark:border-neutral-700 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 dark:border-neutral-700 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                <i class="ti ti-file-spreadsheet text-emerald-600"></i>
+                                Status Upload Massal Sekantor
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-neutral-400">
+                                Sinkron langsung dengan verifikasi Admin BAZNAS Kota Kediri.
+                            </p>
+                        </div>
+                        <a href="{{ route('muzaki-upz.massal.index') }}" class="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+                            Kelola Input Massal &rarr;
+                        </a>
+                    </div>
+
+                    @if ($recentBatches->isEmpty())
+                        <div class="px-6 py-6 text-center text-xs text-slate-500 dark:text-neutral-400">
+                            Belum ada upload massal anggota/pegawai sekantor.
+                            <a href="{{ route('muzaki-upz.massal.index') }}" class="font-semibold text-emerald-700 hover:underline ml-1">Unggah file Excel di sini</a>.
+                        </div>
+                    @else
+                        <div class="divide-y divide-slate-100 dark:divide-neutral-700">
+                            @foreach ($recentBatches as $batch)
+                                <div class="px-6 py-3.5 flex items-center justify-between gap-4 flex-wrap">
+                                    <div>
+                                        <a href="{{ route('muzaki-upz.massal.show', $batch) }}" class="text-xs font-bold text-slate-800 dark:text-white hover:text-emerald-700 hover:underline">
+                                            {{ $batch->file_name }}
+                                        </a>
+                                        <p class="text-[11px] text-slate-400 mt-0.5">
+                                            {{ $batch->created_at->format('d/m/Y H:i') }},
+                                            {{ $batch->approved_count ?? 0 }} acc dari {{ $batch->total_transactions }} transaksi
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs font-bold text-slate-800 dark:text-white tabular-nums">
+                                            Rp {{ number_format((float) $batch->total_amount, 0, ',', '.') }}
+                                        </span>
+                                        <a href="{{ route('muzaki-upz.massal.show', $batch) }}"
+                                           class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100">
+                                            Detail
+                                        </a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- Info Bank Rekening Resmi BAZNAS --}}
             <div class="p-6 rounded-3xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">

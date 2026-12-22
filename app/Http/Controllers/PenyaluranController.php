@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AsnafEnum;
 use App\Enums\DonationStatusEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\StatusMustahikEnum;
@@ -15,39 +16,128 @@ use App\Models\Program;
 use App\Services\KasKeluarImportService;
 use App\Services\KasKeluarSimbaExportWriter;
 use App\Services\KasKeluarTemplateWriter;
+use App\Support\PiiCrypto;
 use App\Support\WilayahKediri;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 
 class PenyaluranController extends Controller
 {
+    private const SUMBER_DANA_LABELS = [
+        'zakat' => 'Zakat',
+        'zakat_maal' => 'Zakat Maal',
+        'zakat_fitrah' => 'Zakat Fitrah',
+        'ist' => 'Infak Sedekah Terikat (IST)',
+        'istt' => 'Infak Sedekah Tidak Terikat (ISTT)',
+        'dskl' => 'DSKL',
+        'fidyah' => 'Fidyah',
+        'infaq' => 'Infaq',
+        'sedekah' => 'Sedekah',
+        'lainnya' => 'Lainnya',
+    ];
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Penyaluran::class);
 
-        $query = Penyaluran::with('mustahik');
+        $filters = $this->extractFilters($request);
 
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
+        $baseQuery = Penyaluran::with(['mustahik', 'program', 'verifier']);
+        $this->applyFilters($baseQuery, $filters, applySumberDana: false);
+
+        $sumberQuery = clone $baseQuery;
+
+        if ($filters['sumber_dana'] !== '') {
+            $baseQuery->where('sumber_dana', $filters['sumber_dana']);
         }
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('mustahik', function ($q) use ($search) {
-                    $q->where('nama', 'like', '%' . $search . '%');
-                })->orWhere('jenis_bantuan', 'like', '%' . $search . '%')
-                  ->orWhere('jumlah', 'like', '%' . $search . '%');
-            });
-        }
-
-        $sort = in_array($request->get('sort'), ['tanggal', 'jumlah', 'jenis_bantuan', 'created_at'], true) ? $request->get('sort') : 'created_at';
+        $sort = in_array($request->get('sort'), [
+            'tanggal', 'jumlah', 'jenis_bantuan', 'status', 'sumber_dana', 'asnaf', 'kategori_program', 'created_at',
+        ], true) ? (string) $request->get('sort') : 'created_at';
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
-        $penyalurans = $query->orderBy($sort, $direction)->paginate(10);
+        $perPage = (int) $request->get('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
 
-        return view('penyalurans.index', compact('penyalurans', 'sort', 'direction'));
+        $summary = (clone $baseQuery)
+            ->setEagerLoads([])
+            ->reorder()
+            ->selectRaw(
+                'COUNT(*) as transaksi, COALESCE(SUM(jumlah), 0) as total, COALESCE(SUM(CASE WHEN status = ? THEN jumlah ELSE 0 END), 0) as total_approved',
+                [DonationStatusEnum::APPROVED->value]
+            )
+            ->first();
+
+        $sumberSummary = (clone $sumberQuery)
+            ->setEagerLoads([])
+            ->reorder()
+            ->selectRaw("COALESCE(NULLIF(sumber_dana, ''), 'lainnya') as sumber_key, COUNT(*) as transaksi, COALESCE(SUM(jumlah), 0) as total")
+            ->groupBy('sumber_key')
+            ->get()
+            ->mapWithKeys(fn ($row) => [
+                (string) $row->sumber_key => [
+                    'transaksi' => (int) $row->transaksi,
+                    'total' => (float) $row->total,
+                ],
+            ])
+            ->sortByDesc('total')
+            ->all();
+
+        $penyalurans = $baseQuery
+            ->orderBy($sort, $direction)
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $hasFilter = $filters['search'] !== ''
+            || $filters['status'] !== ''
+            || $filters['sumber_dana'] !== ''
+            || $filters['asnaf'] !== ''
+            || $filters['kategori_program'] !== ''
+            || $filters['dari'] !== ''
+            || $filters['sampai'] !== '';
+
+        $sumberOptions = $this->resolveSumberOptions(array_keys($sumberSummary));
+        $asnafOptions = AsnafEnum::options();
+        $programOptions = Program::orderBy('nama')
+            ->pluck('nama')
+            ->merge(
+                Penyaluran::query()
+                    ->whereNotNull('kategori_program')
+                    ->where('kategori_program', '!=', '')
+                    ->distinct()
+                    ->pluck('kategori_program')
+            )
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        return view('penyalurans.index', [
+            'penyalurans' => $penyalurans,
+            'sort' => $sort,
+            'direction' => $direction,
+            'perPage' => $perPage,
+            'hasFilter' => $hasFilter,
+            'summary' => $summary,
+            'sumberSummary' => $sumberSummary,
+            'sumberOptions' => $sumberOptions,
+            'asnafOptions' => $asnafOptions,
+            'programOptions' => $programOptions,
+            'search' => $filters['search'],
+            'status' => $filters['status'],
+            'sumberDana' => $filters['sumber_dana'],
+            'asnaf' => $filters['asnaf'],
+            'kategoriProgram' => $filters['kategori_program'],
+            'dari' => $filters['dari'],
+            'sampai' => $filters['sampai'],
+        ]);
     }
 
     public function create()
@@ -91,7 +181,10 @@ class PenyaluranController extends Controller
     {
         $this->authorize('view', $penyaluran);
 
-        return view('penyalurans.show', compact('penyaluran'));
+        $penyaluran->load(['mustahik', 'program', 'verifier']);
+        $sumberLabel = self::SUMBER_DANA_LABELS[$penyaluran->sumber_dana] ?? strtoupper((string) ($penyaluran->sumber_dana ?: '-'));
+
+        return view('penyalurans.show', compact('penyaluran', 'sumberLabel'));
     }
 
     public function edit(Penyaluran $penyaluran)
@@ -135,28 +228,7 @@ class PenyaluranController extends Controller
         abort_unless($request->user()->hasPermission(PermissionEnum::EXPORT_DATA), 403);
 
         $query = Penyaluran::with('mustahik');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('search')) {
-            $search = (string) $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('mustahik', function ($q) use ($search) {
-                    $q->where('nama', 'like', '%'.$search.'%');
-                })->orWhere('jenis_bantuan', 'like', '%'.$search.'%')
-                  ->orWhere('jumlah', 'like', '%'.$search.'%');
-            });
-        }
-        if ($request->filled('kategori_program')) {
-            $query->where('kategori_program', $request->kategori_program);
-        }
-        if ($request->filled('sumber_dana')) {
-            $query->where('sumber_dana', $request->sumber_dana);
-        }
-        if ($request->filled('dari') && $request->filled('sampai')) {
-            $query->whereBetween('tanggal', [$request->dari, $request->sampai]);
-        }
+        $this->applyFilters($query, $this->extractFilters($request));
 
         $query->orderBy('tanggal')->orderBy('id');
 
@@ -183,7 +255,7 @@ class PenyaluranController extends Controller
                     $p->mustahik?->nama,
                     $p->kategori_program,
                     $p->sumber_dana,
-                    $p->asnaf instanceof \App\Enums\AsnafEnum ? $p->asnaf->value : $p->asnaf,
+                    $p->asnaf instanceof AsnafEnum ? $p->asnaf->value : $p->asnaf,
                     $p->jenis_bantuan,
                     (float) $p->jumlah,
                 ]);
@@ -365,5 +437,114 @@ class PenyaluranController extends Controller
 
         return redirect()->route('penyalurans.index')
                          ->with('success', 'Penyaluran berhasil dihapus.');
+    }
+
+    /**
+     * @return array{search: string, status: string, sumber_dana: string, asnaf: string, kategori_program: string, dari: string, sampai: string}
+     */
+    private function extractFilters(Request $request): array
+    {
+        $statusRaw = trim((string) $request->get('status', ''));
+        $asnafRaw = trim((string) $request->get('asnaf', ''));
+        $dariRaw = trim((string) $request->get('dari', ''));
+        $sampaiRaw = trim((string) $request->get('sampai', ''));
+
+        return [
+            'search' => trim((string) $request->get('search', '')),
+            'status' => $statusRaw !== '' && DonationStatusEnum::tryFrom($statusRaw) ? $statusRaw : '',
+            'sumber_dana' => trim((string) $request->get('sumber_dana', '')),
+            'asnaf' => $asnafRaw !== '' && AsnafEnum::tryFrom($asnafRaw) ? $asnafRaw : '',
+            'kategori_program' => trim((string) $request->get('kategori_program', '')),
+            'dari' => Carbon::hasFormat($dariRaw, 'Y-m-d') ? $dariRaw : '',
+            'sampai' => Carbon::hasFormat($sampaiRaw, 'Y-m-d') ? $sampaiRaw : '',
+        ];
+    }
+
+    /**
+     * @param  array{search: string, status: string, sumber_dana: string, asnaf: string, kategori_program: string, dari: string, sampai: string}  $filters
+     */
+    private function applyFilters(Builder $query, array $filters, bool $applySumberDana = true): void
+    {
+        if ($filters['status'] !== '') {
+            $query->where('status', $filters['status']);
+        }
+
+        if ($applySumberDana && $filters['sumber_dana'] !== '') {
+            $query->where('sumber_dana', $filters['sumber_dana']);
+        }
+
+        if ($filters['asnaf'] !== '') {
+            $query->where('asnaf', $filters['asnaf']);
+        }
+
+        if ($filters['kategori_program'] !== '') {
+            $programFilter = $filters['kategori_program'];
+            $query->where(function (Builder $q) use ($programFilter) {
+                $q->where('kategori_program', $programFilter)
+                    ->orWhereHas('program', fn (Builder $pq) => $pq->where('nama', $programFilter));
+            });
+        }
+
+        if ($filters['dari'] !== '') {
+            $query->whereDate('tanggal', '>=', $filters['dari']);
+        }
+
+        if ($filters['sampai'] !== '') {
+            $query->whereDate('tanggal', '<=', $filters['sampai']);
+        }
+
+        if ($filters['search'] !== '') {
+            $search = $filters['search'];
+            $idHash = PiiCrypto::hashId($search);
+            $phoneHash = PiiCrypto::hashPhone($search);
+
+            $txId = null;
+            if (preg_match('/^\d{2}\/\d{2}\/\d{2}\/kk\/\d+\/0*(\d+)$/i', $search, $m)) {
+                $txId = (int) $m[1];
+            } elseif (ctype_digit($search) && strlen($search) <= 7) {
+                $txId = (int) $search;
+            }
+
+            $query->where(function (Builder $q) use ($search, $idHash, $phoneHash, $txId) {
+                $q->whereHas('mustahik', function (Builder $mq) use ($search, $idHash, $phoneHash) {
+                    $mq->where('nama', 'like', '%'.$search.'%')
+                        ->orWhere('kecamatan', 'like', '%'.$search.'%')
+                        ->orWhere('kelurahan', 'like', '%'.$search.'%');
+                    if ($idHash !== null) {
+                        $mq->orWhere('nrm_hash', $idHash)
+                            ->orWhere('nik_hash', $idHash);
+                    }
+                    if ($phoneHash !== null) {
+                        $mq->orWhere('no_hp_hash', $phoneHash);
+                    }
+                })
+                    ->orWhereHas('program', fn (Builder $pq) => $pq->where('nama', 'like', '%'.$search.'%'))
+                    ->orWhere('jenis_bantuan', 'like', '%'.$search.'%')
+                    ->orWhere('kategori_program', 'like', '%'.$search.'%')
+                    ->orWhere('sumber_dana', 'like', '%'.$search.'%')
+                    ->orWhere('jumlah', 'like', '%'.$search.'%')
+                    ->orWhere('keterangan', 'like', '%'.$search.'%');
+
+                if ($txId !== null && $txId > 0) {
+                    $q->orWhere('id', $txId);
+                }
+            });
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $presentKeys
+     * @return array<string, string>
+     */
+    private function resolveSumberOptions(array $presentKeys): array
+    {
+        $options = self::SUMBER_DANA_LABELS;
+        foreach ($presentKeys as $key) {
+            if ($key !== '' && ! array_key_exists($key, $options)) {
+                $options[$key] = ucfirst(str_replace('_', ' ', $key));
+            }
+        }
+
+        return $options;
     }
 }

@@ -142,11 +142,14 @@ class KasMasukBatchImportService
         $upzMuzaki = $options['upz_muzaki'] ?? null;
         $status = $options['status'] ?? DonationStatusEnum::PENDING;
         $metode = $options['metode'] ?? null;
+        $batchCatatan = isset($options['catatan']) && trim((string) $options['catatan']) !== ''
+            ? trim((string) $options['catatan'])
+            : null;
         $catatanSuffix = $options['catatan_suffix'] ?? ($upzMuzaki
             ? 'Input massal UPZ: '.$upzMuzaki->nama
             : 'Import penghimpunan Admin');
 
-        $result = DB::transaction(function () use ($picked, $meta, $actor, $upzMuzaki, $status, $metode, $catatanSuffix) {
+        $result = DB::transaction(function () use ($picked, $meta, $actor, $upzMuzaki, $status, $metode, $batchCatatan, $catatanSuffix) {
             $fileMeta = $meta['file'];
             $transactions = (int) $picked->sum(fn (array $row) => count($row['items']));
             $totalAmount = (float) $picked->sum('total');
@@ -164,6 +167,7 @@ class KasMasukBatchImportService
                 'status' => $status === DonationStatusEnum::APPROVED
                     ? DonasiBatch::STATUS_APPROVED
                     : DonasiBatch::STATUS_PENDING,
+                'catatan' => $batchCatatan,
             ]);
 
             $lookup = $this->preloadMuzakiLookup($picked, $upzMuzaki);

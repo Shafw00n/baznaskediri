@@ -3,28 +3,28 @@
         {{ __('Daftar Muzaki') }}
     </x-slot>
 
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         {{-- Header: Judul & Tombol Export / Registrasi --}}
-        <div class="p-6 pb-4 border-b border-gray-100">
+        <div class="p-6 pb-4 border-b border-slate-100">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 font-display">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 font-display">
                     Daftar Muzaki
                 </h1>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::EXPORT_DATA))
                         <a href="{{ route('muzakis.export', request()->query()) }}"
-                            class="inline-flex items-center px-3.5 py-1.5 bg-[#28a745] hover:bg-[#218838] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            class="inline-flex items-center px-3.5 py-2 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-xl transition-colors">
                             Export to Excel
                         </a>
                         <a href="{{ route('muzakis.export', array_merge(request()->query(), ['format' => 'pdf'])) }}"
-                            class="inline-flex items-center px-3.5 py-1.5 bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            class="inline-flex items-center px-3.5 py-2 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl transition-colors">
                             PDF
                         </a>
                     @endif
                     @can('create', \App\Models\Muzaki::class)
                         <a href="{{ route('muzakis.create') }}"
-                            class="inline-flex items-center px-4 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
-                            Registrasi
+                            class="inline-flex items-center px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+                            + Registrasi
                         </a>
                     @endcan
                 </div>
@@ -56,7 +56,7 @@
                         @can('create', \App\Models\Muzaki::class)
                             <div class="relative w-40 shrink-0">
                                 <select id="actionSelect" onchange="handleAction(this.value)"
-                                    class="w-full text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                                    class="w-full text-xs rounded-xl border-slate-300 bg-white py-1.5 pl-3 pr-8 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-700 shadow-sm">
                                     <option value="">Action</option>
                                     <option value="import_excel">Import Excel</option>
                                     <option value="import">Import CSV</option>
@@ -68,7 +68,7 @@
                         <div class="relative flex-1">
                             <input type="text" name="keyword" value="{{ request('keyword', request('search')) }}"
                                 placeholder="INPUT KEYWORD"
-                                class="w-full text-xs rounded border-gray-300 py-1.5 px-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                                class="w-full text-xs rounded-xl border-slate-300 py-1.5 px-3 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 placeholder-slate-400 text-slate-800 shadow-sm">
                         </div>
 
                         {{-- Dropdown Instansi (searchable combobox) --}}
@@ -78,21 +78,21 @@
                             <input type="text" x-model="search" @focus="open = true; $event.target.select()"
                                 @keydown.enter.prevent="enterPressed()" @keydown.escape="open = false"
                                 placeholder="Semua Instansi" autocomplete="off"
-                                class="w-full text-xs rounded border-gray-300 py-1.5 pl-3 pr-7 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-400 text-gray-800 shadow-sm">
+                                class="w-full text-xs rounded-xl border-slate-300 py-1.5 pl-3 pr-7 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 placeholder-slate-400 text-slate-800 shadow-sm">
                             <button type="button" x-show="selected" x-cloak @click="pilih('')" title="Hapus filter instansi"
-                                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 leading-none text-sm">&times;</button>
+                                class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 leading-none text-sm">&times;</button>
                             <div x-show="open" x-cloak
-                                class="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-gray-200 rounded shadow-lg">
+                                class="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg">
                                 <button type="button" @click="pilih('')"
-                                    class="block w-full text-left px-3 py-1.5 text-xs text-gray-500 italic hover:bg-blue-50">
+                                    class="block w-full text-left px-3 py-1.5 text-xs text-slate-500 italic hover:bg-emerald-50">
                                     Semua Instansi
                                 </button>
                                 <template x-for="item in filtered" :key="item">
                                     <button type="button" @click="pilih(item)" x-text="item"
-                                        :class="item === selected ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700'"
-                                        class="block w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50"></button>
+                                        :class="item === selected ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-700'"
+                                        class="block w-full text-left px-3 py-1.5 text-xs hover:bg-emerald-50"></button>
                                 </template>
-                                <div x-show="filtered.length === 0" class="px-3 py-2 text-xs text-gray-400 italic">
+                                <div x-show="filtered.length === 0" class="px-3 py-2 text-xs text-slate-400 italic">
                                     Tidak ada instansi cocok
                                 </div>
                             </div>
@@ -100,7 +100,7 @@
 
                         {{-- Filter Status --}}
                         <select name="status"
-                            class="w-36 text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            class="w-36 text-xs rounded-xl border-slate-300 bg-white py-1.5 pl-3 pr-8 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-700 shadow-sm">
                             <option value="">Semua Status</option>
                             <option value="aktif" @selected($selectedStatus === 'aktif')>Aktif</option>
                             <option value="nonaktif" @selected($selectedStatus === 'nonaktif')>Nonaktif</option>
@@ -108,7 +108,7 @@
 
                         {{-- Baris per halaman --}}
                         <select name="per_page"
-                            class="w-24 text-xs rounded border-gray-300 bg-white py-1.5 pl-3 pr-8 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-gray-700 shadow-sm">
+                            class="w-24 text-xs rounded-xl border-slate-300 bg-white py-1.5 pl-3 pr-8 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-700 shadow-sm">
                             @foreach ([15, 25, 50, 100] as $n)
                                 <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }}/hal</option>
                             @endforeach
@@ -116,12 +116,12 @@
 
                         {{-- Tombol Cari --}}
                         <button type="submit"
-                            class="px-5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-xs font-semibold rounded shadow-sm transition-colors">
+                            class="px-5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
                             Cari
                         </button>
                         @if ($hasFilter)
                             <a href="{{ route('muzakis.index', ['tab' => $activeTab]) }}"
-                                class="text-xs text-gray-500 hover:text-blue-600 underline whitespace-nowrap">Reset</a>
+                                class="text-xs text-slate-500 hover:text-emerald-700 underline whitespace-nowrap">Reset</a>
                         @endif
                     </div>
 
@@ -157,15 +157,15 @@
                     ]));
 
                     return '<a href="'.e($url).'" title="'.e($title).'" '
-                        .'class="inline-flex items-center gap-1 hover:text-blue-600 '.($active ? 'text-blue-700' : '').'">'
+                        .'class="inline-flex items-center gap-1 hover:text-emerald-700 '.($active ? 'text-emerald-700' : '').'">'
                         .e($label)
-                        .' <i class="ti '.$icon.' text-[10px] '.($active ? 'text-blue-600' : 'text-gray-400').'"></i>'
+                        .' <i class="ti '.$icon.' text-[10px] '.($active ? 'text-emerald-700' : 'text-slate-400').'"></i>'
                         .'</a>';
                 };
             @endphp
-            <div class="overflow-x-auto border border-gray-200 rounded">
-                <table class="min-w-full divide-y divide-gray-200 text-xs">
-                    <thead class="bg-white border-b-2 border-gray-700 text-gray-800 font-bold tracking-wider">
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold tracking-wider">
                         <tr>
                             <th class="w-10 px-3 py-2.5 text-center border-r border-gray-200">NO</th>
                             <th class="px-4 py-2.5 text-left border-r border-gray-200">{!! $sortHeader('nama', 'NAMA MUZAKI') !!}</th>
@@ -179,13 +179,13 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($muzakis as $muzaki)
-                            <tr class="hover:bg-blue-50/40 transition-colors">
+                            <tr class="hover:bg-emerald-50/40 transition-colors">
                                 <td class="px-3 py-2.5 text-center font-medium text-gray-600 border-r border-gray-100">
                                     {{ ($muzakis->currentPage() - 1) * $muzakis->perPage() + $loop->iteration }}
                                 </td>
                                 <td class="px-4 py-2.5 border-r border-gray-100">
                                     <a href="{{ route('muzakis.show', $muzaki) }}"
-                                       class="text-[#007bff] hover:text-[#0056b3] hover:underline font-semibold"
+                                       class="text-emerald-700 hover:text-emerald-800 hover:underline font-semibold"
                                        title="Lihat detail & profil">
                                         {{ $muzaki->nama }}
                                     </a>
@@ -230,12 +230,12 @@
                                 <td class="px-4 py-2.5 text-center whitespace-nowrap">
                                     @can('create', \App\Models\Donasi::class)
                                         <a href="{{ route('donasis.create', ['muzaki_id' => $muzaki->id]) }}"
-                                            class="inline-block px-2.5 py-1.5 bg-[#007bff] hover:bg-[#0069d9] text-white text-[11px] font-semibold rounded shadow-sm transition-colors"
+                                            class="inline-block px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold rounded-lg shadow-sm transition-colors"
                                             title="Catat pembayaran ZIS atas nama muzaki ini">
                                             Catat ZIS
                                         </a>
                                     @else
-                                        <span class="text-[11px] text-gray-400">Lihat</span>
+                                        <a href="{{ route('muzakis.show', $muzaki) }}" class="text-[11px] font-semibold text-emerald-700 hover:underline">Detail</a>
                                     @endcan
                                 </td>
                             </tr>

@@ -480,6 +480,16 @@ class ArsipSuratController extends Controller
             ->with('success', $summary);
     }
 
+    public function template(ArsipSuratExcelService $excelService): Response
+    {
+        $this->authorize('create', SuratMasuk::class);
+
+        return response($excelService->templateWorkbook(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Template_Arsip_Surat_BAZNAS.xlsx"',
+        ]);
+    }
+
     public function export(Request $request, ArsipSuratExcelService $excelService): Response
     {
         $this->authorize('viewAny', SuratMasuk::class);

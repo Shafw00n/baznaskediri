@@ -248,6 +248,28 @@ class MuzakiController extends Controller
     }
 
     /**
+     * Download blank CSV migration template.
+     */
+    public function migrateTemplate()
+    {
+        $this->authorize('create', Muzaki::class);
+
+        return response()->streamDownload(function (): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle !== false) {
+                fwrite($handle, "\xEF\xBB\xBF");
+                fputcsv($handle, [
+                    'nama', 'npwp', 'nik', 'jenis', 'tempat_lahir', 'tanggal_lahir',
+                    'jenis_kelamin', 'alamat_rumah', 'alamat_kerja', 'no_hp', 'email',
+                ]);
+                fclose($handle);
+            }
+        }, 'Template_Migrasi_Muzaki_CSV.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
      * Show CSV upload form.
      */
     public function migrateForm()
@@ -366,6 +388,19 @@ class MuzakiController extends Controller
     }
 
     /**
+     * Download clean Excel migration template for muzaki import.
+     */
+    public function importTemplate(MuzakiImportService $service)
+    {
+        $this->authorize('create', Muzaki::class);
+
+        return response($service->templateXlsx(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Template_Import_Muzaki_BAZNAS.xlsx"',
+        ]);
+    }
+
+    /**
      * Form import data muzaki dari Excel (format migrasi perorangan).
      */
     public function importForm()
@@ -463,7 +498,13 @@ class MuzakiController extends Controller
                     'nama' => $row['nama'],
                     'npwz' => $npwz,
                     'no_registrasi' => $noReg,
-                    'jenis' => JenisMuzakiEnum::INDIVIDU,
+                    'jenis' => ($row['jenis'] ?? JenisMuzakiEnum::INDIVIDU->value) === JenisMuzakiEnum::LEMBAGA->value
+                        ? JenisMuzakiEnum::LEMBAGA
+                        : JenisMuzakiEnum::INDIVIDU,
+                    'lembaga_instansi' => $row['instansi'] ?? null,
+                    'nik' => $row['nik'] ?? null,
+                    'no_hp' => $row['no_hp'] ?? null,
+                    'email' => $row['email'] ?? null,
                     'is_active' => true,
                 ]);
 

@@ -40,8 +40,22 @@
                         <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->nama }}</td>
                     </tr>
                     <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">Alamat</td>
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $permohonan->alamat }}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">Alamat &amp; Wilayah</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <div>{{ $permohonan->alamat ?: '-' }}</div>
+                            @php
+                                $kelShow = ! empty($permohonan->kelurahan) && ! ctype_digit((string) $permohonan->kelurahan) ? $permohonan->kelurahan : null;
+                                $rtRwText = ($permohonan->rt || $permohonan->rw)
+                                    ? 'RT ' . ($permohonan->rt ?: '00') . '/RW ' . ($permohonan->rw ?: '00')
+                                    : null;
+                                $wilayahParts = array_filter([$rtRwText, $kelShow, $permohonan->kecamatan]);
+                            @endphp
+                            @if ($wilayahParts !== [] || $permohonan->kode_pos)
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ implode(', ', $wilayahParts) }}@if ($permohonan->kode_pos) ({{ $permohonan->kode_pos }})@endif
+                                </div>
+                            @endif
+                        </td>
                     </tr>
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">No. HP</td>
@@ -121,12 +135,44 @@
                 </table>
             </div>
 
+            @if ($permohonan->suratPermohonan)
+                <div class="mt-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
+                    <div class="flex items-center justify-between gap-4 flex-wrap">
+                        <div>
+                            <p class="text-sm font-semibold text-sky-900">Tercatat di Arsip Permohonan Kantor</p>
+                            <p class="mt-0.5 text-xs text-sky-700">
+                                No. Proposal: <span class="font-mono font-bold">{{ $permohonan->suratPermohonan->no_proposal ?: '-' }}</span>,
+                                Status Arsip: {{ $permohonan->suratPermohonan->status_selesai }} ({{ $permohonan->suratPermohonan->keterangan }})
+                            </p>
+                        </div>
+                        @if (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::VIEW_ARSIP_SURAT))
+                            <a href="{{ route('admin.administrasi.arsip-surat.index', ['tab' => 'permohonan']) }}"
+                                class="text-xs font-semibold text-sky-800 hover:underline">Lihat di Arsip Surat &rarr;</a>
+                        @endif
+                    </div>
+                </div>
+            @elseif (Auth::user()?->hasPermission(\App\Enums\PermissionEnum::CREATE_ARSIP_SURAT))
+                <form method="POST" action="{{ route('admin.administrasi.arsip-surat.permohonan.pull-online') }}"
+                    class="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 p-4 flex items-center justify-between gap-4 flex-wrap">
+                    @csrf
+                    <input type="hidden" name="permohonan_id" value="{{ $permohonan->id }}">
+                    <div>
+                        <p class="text-sm font-semibold text-amber-900">Belum Masuk Buku Arsip Permohonan Kantor</p>
+                        <p class="mt-0.5 text-xs text-amber-800">Tarik permohonan ini ke Arsip Surat &amp; Permohonan Bidang IV tanpa mengetik ulang.</p>
+                    </div>
+                    <button type="submit"
+                        class="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition">
+                        Tarik ke Arsip Kantor
+                    </button>
+                </form>
+            @endif
+
             @if ($permohonan->mustahik)
                 <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                     <div class="flex items-center justify-between gap-4 flex-wrap">
                         <div>
                             <p class="text-sm font-semibold text-emerald-800">Terdaftar sebagai Mustahik</p>
-                            <p class="mt-1 text-sm text-emerald-700">{{ $permohonan->mustahik->nama }} &bull; {{ $permohonan->mustahik->kategori?->label() }} &bull; {{ $permohonan->mustahik->status?->label() }}</p>
+                            <p class="mt-1 text-sm text-emerald-700">{{ $permohonan->mustahik->nama }} ({{ collect([$permohonan->mustahik->kategori?->label(), $permohonan->mustahik->status?->label()])->filter()->implode(', ') }})</p>
                         </div>
                         <a href="{{ route('mustahiks.show', $permohonan->mustahik) }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-900 underline">Lihat data mustahik</a>
                     </div>
@@ -184,7 +230,7 @@
                                         </p>
                                     </div>
 
-                                    <div class="grid grid-cols-2 gap-3">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <div>
                                             <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori Mustahik</label>
                                             <select name="kategori" class="w-full text-xs rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500">
@@ -196,12 +242,17 @@
                                         <div>
                                             <label class="block text-xs font-semibold text-gray-700 mb-1">Asnaf Penyaluran</label>
                                             <select name="asnaf" class="w-full text-xs rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500">
-                                                <option value="miskin">Miskin</option>
-                                                <option value="fakir">Fakir</option>
-                                                <option value="fisabilillah">Fisabilillah</option>
-                                                <option value="ibnu_sabil">Ibnu Sabil</option>
-                                                <option value="gharim">Gharim</option>
-                                                <option value="muallaf">Muallaf</option>
+                                                @foreach ($asnafOptions as $asnafVal => $asnafLabel)
+                                                    <option value="{{ $asnafVal }}" @selected(old('asnaf', 'miskin') === $asnafVal)>{{ $asnafLabel }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-700 mb-1">Sumber Dana</label>
+                                            <select name="sumber_dana" class="w-full text-xs rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500">
+                                                @foreach ($sumberDanaOptions as $sVal => $sLabel)
+                                                    <option value="{{ $sVal }}" @selected(old('sumber_dana', 'zakat') === $sVal)>{{ $sLabel }}</option>
+                                                @endforeach
                                             </select>
                                         </div>
                                     </div>

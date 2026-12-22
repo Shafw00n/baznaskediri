@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AsnafEnum;
 use App\Enums\DonationStatusEnum;
 use App\Enums\KategoriMustahikEnum;
 use App\Enums\PermissionEnum;
@@ -11,14 +12,32 @@ use App\Http\Controllers\Controller;
 use App\Models\Mustahik;
 use App\Models\Penyaluran;
 use App\Models\Permohonan;
+use App\Models\Program;
 use App\Services\AuditService;
 use App\Services\PermohonanSubmissionService;
 use App\Support\PiiCrypto;
+use App\Support\WilayahKediri;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PermohonanController extends Controller
 {
+    /**
+     * Pilihan sumber dana resmi untuk realisasi kas keluar program.
+     *
+     * @var array<string, string>
+     */
+    private const SUMBER_DANA_OPTIONS = [
+        'zakat' => 'Dana Zakat',
+        'ist' => 'Infaq Sedekah Terikat (IST)',
+        'istt' => 'Infaq Sedekah Tidak Terikat (ISTT)',
+        'dskl' => 'DSKL',
+        'fidyah' => 'Fidyah',
+        'infaq' => 'Infaq',
+        'sedekah' => 'Sedekah',
+    ];
+
     public function __construct(
         private AuditService $auditService,
         private PermohonanSubmissionService $submissionService,
@@ -28,8 +47,15 @@ class PermohonanController extends Controller
     {
         abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_PERMOHONANS), 403);
 
+        $programId = $request->filled('program_id') ? $request->integer('program_id') : null;
+        $kecamatan = trim((string) $request->get('kecamatan', ''));
+
         $permohonans = Permohonan::query()
-            ->with('program')
+            ->with([
+                'program:id,nama',
+                'mustahik:id,nama,nrm',
+                'suratPermohonan:id,permohonan_id,no_proposal,status_selesai',
+            ])
             ->withCount('files')
             ->when($request->filled('status'), function ($query) use ($request) {
                 $status = StatusPermohonanEnum::tryFrom($request->string('status'));
@@ -38,14 +64,16 @@ class PermohonanController extends Controller
                     $query->where('status', $status->value);
                 }
             })
+            ->when($programId !== null, fn ($query) => $query->where('program_id', $programId))
+            ->when($kecamatan !== '', fn ($query) => $query->where('kecamatan', $kecamatan))
             ->when($request->filled('q'), function ($query) use ($request) {
-                $keyword = (string) $request->string('q');
+                $keyword = trim((string) $request->string('q'));
                 $idHash = PiiCrypto::hashId($keyword);
                 $phoneHash = PiiCrypto::hashPhone($keyword);
 
                 $query->where(function ($q) use ($keyword, $idHash, $phoneHash) {
-                    $q->where('reference_number', 'like', '%' . $keyword . '%')
-                        ->orWhere('nama', 'like', '%' . $keyword . '%');
+                    $q->where('reference_number', 'like', '%'.$keyword.'%')
+                        ->orWhere('nama', 'like', '%'.$keyword.'%');
                     if ($idHash !== null) {
                         $q->orWhere('nik_hash', $idHash);
                     }
@@ -54,7 +82,7 @@ class PermohonanController extends Controller
                     }
                 });
             })
-            ->when(in_array($request->get('sort'), ['nama', 'status', 'created_at'], true), function ($query) use ($request) {
+            ->when(in_array($request->get('sort'), ['nama', 'status', 'created_at', 'nominal_pengajuan'], true), function ($query) use ($request) {
                 $dir = $request->get('dir') === 'asc' ? 'asc' : 'desc';
                 $query->orderBy($request->get('sort'), $dir);
             }, function ($query) {
@@ -63,24 +91,57 @@ class PermohonanController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $sort = in_array($request->get('sort'), ['nama', 'status', 'created_at'], true) ? $request->get('sort') : 'created_at';
+        $sort = in_array($request->get('sort'), ['nama', 'status', 'created_at', 'nominal_pengajuan'], true)
+            ? $request->get('sort')
+            : 'created_at';
         $direction = $request->get('dir') === 'asc' ? 'asc' : 'desc';
 
         $statuses = collect(StatusPermohonanEnum::cases())
             ->mapWithKeys(fn ($case) => [$case->value => $case->label()]);
 
-        $pendingCount = Permohonan::where('status', StatusPermohonanEnum::PENDING_VERIFIKASI->value)->count();
+        $rawCounts = Permohonan::query()
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
 
-        return view('admin.permohonan.index', compact('permohonans', 'statuses', 'pendingCount'));
+        $statusCounts = [
+            'all' => (int) $rawCounts->sum(),
+            StatusPermohonanEnum::PENDING_VERIFIKASI->value => (int) ($rawCounts[StatusPermohonanEnum::PENDING_VERIFIKASI->value] ?? 0),
+            StatusPermohonanEnum::VERIFIED->value => (int) ($rawCounts[StatusPermohonanEnum::VERIFIED->value] ?? 0),
+            StatusPermohonanEnum::APPROVED->value => (int) ($rawCounts[StatusPermohonanEnum::APPROVED->value] ?? 0),
+            StatusPermohonanEnum::PROCESSED->value => (int) ($rawCounts[StatusPermohonanEnum::PROCESSED->value] ?? 0),
+            StatusPermohonanEnum::REJECTED->value => (int) ($rawCounts[StatusPermohonanEnum::REJECTED->value] ?? 0),
+        ];
+
+        $pendingCount = $statusCounts[StatusPermohonanEnum::PENDING_VERIFIKASI->value];
+        $programOptions = Program::query()->orderBy('nama')->get(['id', 'nama']);
+        $kecamatanOptions = array_keys(WilayahKediri::DATA);
+
+        return view('admin.permohonan.index', compact(
+            'permohonans',
+            'statuses',
+            'pendingCount',
+            'statusCounts',
+            'programOptions',
+            'kecamatanOptions',
+            'sort',
+            'direction',
+            'programId',
+            'kecamatan'
+        ));
     }
 
     public function show(Request $request, Permohonan $permohonan)
     {
         abort_unless($request->user()?->hasPermission(PermissionEnum::VIEW_PERMOHONANS), 403);
 
-        $permohonan->load(['program', 'verifier', 'files', 'mustahik']);
+        $permohonan->load(['program', 'verifier', 'files', 'mustahik', 'suratPermohonan']);
 
-        return view('admin.permohonan.show', compact('permohonan'));
+        return view('admin.permohonan.show', [
+            'permohonan' => $permohonan,
+            'sumberDanaOptions' => self::SUMBER_DANA_OPTIONS,
+            'asnafOptions' => AsnafEnum::options(),
+        ]);
     }
 
     public function verify(Request $request, Permohonan $permohonan)
@@ -92,7 +153,8 @@ class PermohonanController extends Controller
             'rejection_reason' => 'required_if:decision,rejected|nullable|string|max:1000',
             'nominal_disetujui' => 'nullable|numeric|min:0',
             'kategori' => 'nullable|in:fakir,miskin,lainnya',
-            'asnaf' => 'nullable|string|max:100',
+            'asnaf' => ['nullable', Rule::in(array_keys(AsnafEnum::options()))],
+            'sumber_dana' => ['nullable', Rule::in(array_keys(self::SUMBER_DANA_OPTIONS))],
             'auto_kas_keluar' => 'nullable|boolean',
         ]);
 
@@ -177,7 +239,7 @@ class PermohonanController extends Controller
                             'email' => $current->email,
                             'kategori' => $validated['kategori'] ?? 'miskin',
                             'status' => StatusMustahikEnum::AKTIF->value,
-                            'keterangan' => 'Terdaftar otomatis dari permohonan ' . $current->reference_number,
+                            'keterangan' => 'Terdaftar otomatis dari permohonan '.$current->reference_number,
                         ]);
                     }
 
@@ -192,16 +254,17 @@ class PermohonanController extends Controller
 
                 // 2. Langsung ke Kas Keluar Program jika auto_kas_keluar dicentang dan nominal disetujui > 0
                 if ($request->boolean('auto_kas_keluar', true) && $nominalDisetujui > 0) {
+                    $sumberDana = $validated['sumber_dana'] ?? 'zakat';
                     Penyaluran::create([
                         'mustahik_id' => $current->mustahik_id,
                         'program_id' => $current->program_id,
                         'jumlah' => $nominalDisetujui,
-                        'jenis_bantuan' => 'Bantuan ' . ($current->program?->nama ?? 'Program BAZNAS'),
+                        'jenis_bantuan' => 'Bantuan '.($current->program?->nama ?? 'Program BAZNAS'),
                         'tanggal' => now()->toDateString(),
-                        'sumber_dana' => 'zakat',
+                        'sumber_dana' => $sumberDana,
                         'kategori_program' => $current->program?->nama,
                         'asnaf' => $validated['asnaf'] ?? 'miskin',
-                        'keterangan' => 'Realisasi permohonan ' . $current->reference_number . ' (Pengajuan: Rp ' . number_format($current->nominal_pengajuan ?? 0, 0, ',', '.') . ', Disetujui: Rp ' . number_format($nominalDisetujui, 0, ',', '.') . ')',
+                        'keterangan' => 'Realisasi permohonan '.$current->reference_number.' (Pengajuan: Rp '.number_format($current->nominal_pengajuan ?? 0, 0, ',', '.').', Disetujui: Rp '.number_format($nominalDisetujui, 0, ',', '.').')',
                         'status' => DonationStatusEnum::APPROVED,
                         'verified_by' => auth()->id(),
                         'verified_at' => now(),
@@ -215,6 +278,7 @@ class PermohonanController extends Controller
                 $this->auditService->log('permohonan_verified_approved', $current, [
                     'nominal_disetujui' => $nominalDisetujui,
                     'mustahik_id' => $current->mustahik_id,
+                    'sumber_dana' => $validated['sumber_dana'] ?? 'zakat',
                 ]);
 
                 return true;
@@ -272,6 +336,10 @@ class PermohonanController extends Controller
                     'no_hp' => $permohonan->no_hp,
                     'email' => $permohonan->email,
                     'alamat' => $permohonan->alamat,
+                    'kecamatan' => $permohonan->kecamatan ?? $mustahik->kecamatan,
+                    'kelurahan' => $permohonan->kelurahan ?? $mustahik->kelurahan,
+                    'rt' => $permohonan->rt ?? $mustahik->rt,
+                    'rw' => $permohonan->rw ?? $mustahik->rw,
                     'kategori' => $validated['kategori'],
                     'status' => StatusMustahikEnum::AKTIF->value,
                 ]);
@@ -282,6 +350,10 @@ class PermohonanController extends Controller
                     'no_hp' => $permohonan->no_hp,
                     'email' => $permohonan->email,
                     'alamat' => $permohonan->alamat,
+                    'kecamatan' => $permohonan->kecamatan,
+                    'kelurahan' => $permohonan->kelurahan,
+                    'rt' => $permohonan->rt,
+                    'rw' => $permohonan->rw,
                     'kategori' => $validated['kategori'],
                     'status' => StatusMustahikEnum::AKTIF->value,
                     'keterangan' => 'Terdaftar dari permohonan '.$permohonan->reference_number,

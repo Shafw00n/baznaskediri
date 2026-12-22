@@ -139,6 +139,20 @@
                                         <div class="font-bold text-slate-900 dark:text-white">
                                             {{ $donasi->jenis_dana->label() }}
                                         </div>
+                                        @if ($donasi->muzaki && (int) $donasi->muzaki_id !== (int) $muzaki?->id)
+                                            <div class="mt-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                                Atas nama: {{ $donasi->muzaki->nama }}
+                                                @if ($donasi->muzaki->npwz)
+                                                    <span class="font-mono text-[10px] text-slate-500">({{ $donasi->muzaki->npwz }})</span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if ($donasi->batch_id && $muzaki?->isLembaga())
+                                            <a href="{{ route('muzaki-upz.massal.show', $donasi->batch_id) }}"
+                                               class="inline-block mt-0.5 text-[10px] font-semibold text-sky-600 hover:underline">
+                                                Dari Batch #{{ $donasi->batch_id }}
+                                            </a>
+                                        @endif
                                         @if ($donasi->catatan)
                                             <p class="text-[10px] text-slate-400 italic mt-0.5 max-w-[200px] truncate">
                                                 "{{ $donasi->catatan }}"
